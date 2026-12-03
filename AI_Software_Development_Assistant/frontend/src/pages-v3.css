@@ -1,0 +1,362 @@
+/* ==========================================================================
+   DEVPILOT · V3 PAGES LAYER  (imported after breakthrough.css)
+   --------------------------------------------------------------------------
+   Upgrades the workspace pages that v1/v2 only touched lightly:
+   topbar, page headings, requirements, stories, sprints, board, members,
+   account, AI pages and empty states.
+
+   Motion budget for this file: every animation moves only `transform`,
+   `translate`, `scale`, `rotate` or `opacity` — the properties the browser
+   can animate on the compositor without repainting. No filter, no
+   backdrop-filter, no animated shadows or gradients.
+
+     00  tokens + keyframes
+     01  topbar
+     02  page heading + live meta chips
+     03  shared atoms (priority, status, empty states)
+     04  requirements
+     05  user stories
+     06  sprints
+     07  kanban board
+     08  members
+     09  account
+     10  AI pages
+     11  responsive
+   ========================================================================== */
+
+/* 00 ─ tokens + keyframes ─────────────────────────────────────────────── */
+#root .app-shell.dp-next {
+  --v3-ease: cubic-bezier(.16, 1, .3, 1);
+  --v3-critical: var(--mc-coral);
+  --v3-high: #ffc477;
+  --v3-medium: var(--mc-purple);
+  --v3-low: var(--mc-mint);
+}
+#root .app-shell.dp-next[data-theme="light"] { --v3-high: #a66300; }
+
+@keyframes v3-draw  { from { transform: scaleX(0); } }
+@keyframes v3-fill  { from { transform: scaleX(0); } }
+@keyframes v3-orbit { to { rotate: 360deg; } }
+@keyframes v3-in    { from { opacity: 0; translate: 0 16px; } to { opacity: 1; translate: 0 0; } }
+
+/* priority → accent colour, shared by rows, story spines and task cards */
+#root .app-shell.dp-next [data-prio="critical"] { --row-accent: var(--v3-critical); }
+#root .app-shell.dp-next [data-prio="high"]     { --row-accent: var(--v3-high); }
+#root .app-shell.dp-next [data-prio="medium"]   { --row-accent: var(--v3-medium); }
+#root .app-shell.dp-next [data-prio="low"]      { --row-accent: var(--v3-low); }
+
+/* 01 ─ topbar: one line, no wrapping, secondary actions collapse to icons ─ */
+#root .app-shell.dp-studio.dp-next .topbar { gap: 18px; }
+#root .app-shell.dp-studio.dp-next .top-left { flex: 1 1 auto; min-width: 0; }
+#root .app-shell.dp-studio.dp-next .top-right { flex: 0 0 auto; gap: 8px; flex-wrap: nowrap; white-space: nowrap; }
+#root .app-shell.dp-studio.dp-next .u103 { flex: 1 1 auto; max-width: min(640px, 100%); }
+#root .app-shell.dp-studio.dp-next .u103 .u103-crumb.u103-root,
+#root .app-shell.dp-studio.dp-next .u103 .u103-crumb.u103-directory { max-width: 96px; }
+#root .app-shell.dp-studio.dp-next .u103 .u103-crumb.u103-project { max-width: 200px; }
+#root .app-shell.dp-studio.dp-next .u103 .u103-crumb.u103-page { max-width: 230px; }
+
+#root .app-shell.dp-studio.dp-next .studio-top-action,
+#root .app-shell.dp-studio.dp-next .mc-command-trigger { height: 38px; white-space: nowrap; flex: none; }
+#root .app-shell.dp-studio.dp-next .studio-top-action svg { flex: none; }
+
+/* the account name is a <button>: give it a real style instead of the UA grey box */
+#root .app-shell.dp-studio.dp-next .username {
+  appearance: none; background: transparent; border: 0; border-radius: 9px; padding: 7px 8px;
+  font: 650 12px/1.2 var(--mc-display, inherit); color: var(--mc-text); cursor: pointer;
+  max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  transition: background-color .2s ease, color .2s ease;
+}
+#root .app-shell.dp-studio.dp-next .username:hover { background: color-mix(in srgb, var(--mc-purple) 12%, transparent); color: var(--mc-purple); }
+
+/* AI connection status as one pill */
+#root .app-shell.dp-studio.dp-next .ai-pill {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 11px 0 10px;
+  border-radius: 99px; border: 1px solid color-mix(in srgb, var(--mc-mint) 26%, var(--mc-stroke));
+  background: color-mix(in srgb, var(--mc-mint) 7%, transparent); white-space: nowrap;
+}
+#root .app-shell.dp-studio.dp-next button.ai-pill { appearance: none; font: inherit; color: inherit; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+#root .app-shell.dp-studio.dp-next button.ai-pill:hover { border-color: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next button.ai-pill.is-off:hover { border-color: var(--mc-coral); }
+#root .app-shell.dp-studio.dp-next .ai-pill .online-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--mc-mint); box-shadow: none; flex: none; }
+#root .app-shell.dp-studio.dp-next .ai-pill .online-dot::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit;
+  animation: au-pulse-ring 2.4s cubic-bezier(.2, .7, .3, 1) infinite;
+}
+#root .app-shell.dp-studio.dp-next .ai-pill .connected { margin: 0; font: 600 10.5px var(--mc-mono); letter-spacing: .03em; color: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next .ai-pill.is-off { border-color: color-mix(in srgb, var(--mc-coral) 30%, var(--mc-stroke)); background: color-mix(in srgb, var(--mc-coral) 7%, transparent); }
+#root .app-shell.dp-studio.dp-next .ai-pill.is-off .online-dot { background: var(--mc-coral); }
+#root .app-shell.dp-studio.dp-next .ai-pill.is-off .connected { color: var(--mc-coral); }
+
+@media (max-width: 1680px) {
+  /* icon-only: the label stays in the accessibility tree, the title gives the tooltip */
+  #root .app-shell.dp-studio.dp-next .studio-top-action { font-size: 0; gap: 0; width: 38px; padding: 0; justify-content: center; }
+  #root .app-shell.dp-studio.dp-next .studio-top-action svg { width: 16px; height: 16px; }
+}
+@media (max-width: 1380px) {
+  #root .app-shell.dp-studio.dp-next .ai-pill { width: 30px; padding: 0; justify-content: center; }
+  #root .app-shell.dp-studio.dp-next .ai-pill .connected { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* 02 ─ page heading ───────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .page-heading { position: relative; padding-bottom: 22px; margin-bottom: 24px; }
+#root .app-shell.dp-studio.dp-next .page-heading::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mc-purple) 70%, transparent), var(--mc-stroke) 34%, transparent 92%);
+  transform-origin: 0 50%; animation: v3-draw 1.1s var(--v3-ease) .12s both;
+}
+#root .app-shell.dp-studio.dp-next .page-heading p { color: var(--mc-muted); }
+#root .app-shell.dp-studio.dp-next .ph-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+#root .app-shell.dp-studio.dp-next .ph-chip {
+  display: inline-flex; align-items: baseline; gap: 7px; padding: 6px 12px 6px 11px; border-radius: 99px;
+  border: 1px solid var(--mc-stroke); background: color-mix(in srgb, var(--mc-surface) 85%, transparent);
+  font: 500 10.5px var(--mc-mono); letter-spacing: .04em; color: var(--mc-muted);
+  animation: au-pop .55s var(--v3-ease) calc(.18s + var(--i, 0) * 70ms) both;
+}
+#root .app-shell.dp-studio.dp-next .ph-chip b { font: 750 14px/1 var(--mc-display); letter-spacing: -.01em; color: var(--mc-text); font-variant-numeric: tabular-nums; }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-mint   { border-color: color-mix(in srgb, var(--mc-mint) 30%, var(--mc-stroke)); }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-mint b { color: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-violet   { border-color: color-mix(in srgb, var(--mc-purple) 32%, var(--mc-stroke)); }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-violet b { color: var(--mc-purple); }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-coral   { border-color: color-mix(in srgb, var(--mc-coral) 32%, var(--mc-stroke)); }
+#root .app-shell.dp-studio.dp-next .ph-chip.tone-coral b { color: var(--mc-coral); }
+#root .app-shell.dp-studio.dp-next .heading-actions { display: flex; align-items: center; gap: 10px; }
+
+/* 03 ─ shared atoms ───────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .priority { display: inline-flex; align-items: center; gap: 6px; border-radius: 99px; padding: 3px 9px 3px 8px; font-weight: 650; }
+#root .app-shell.dp-studio.dp-next .priority::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; }
+#root .app-shell.dp-studio.dp-next .priority-critical { background: var(--v3-critical); color: var(--mc-bg); }
+#root .app-shell.dp-studio.dp-next .priority-high { background: color-mix(in srgb, var(--v3-high) 15%, transparent); color: var(--v3-high); }
+#root .app-shell.dp-studio.dp-next .priority-medium { background: color-mix(in srgb, var(--v3-medium) 15%, transparent); color: var(--v3-medium); }
+#root .app-shell.dp-studio.dp-next .priority-low { background: color-mix(in srgb, var(--v3-low) 13%, transparent); color: var(--v3-low); }
+
+/* empty states: two slow dashed orbits around the icon (rotation only) */
+#root .app-shell.dp-studio.dp-next .empty-icon,
+#root .app-shell.dp-studio.dp-next .eng-placeholder > svg { position: relative; }
+#root .app-shell.dp-studio.dp-next .empty-icon::before,
+#root .app-shell.dp-studio.dp-next .empty-icon::after {
+  content: ''; position: absolute; border-radius: 50%; pointer-events: none;
+  border: 1px dashed color-mix(in srgb, var(--mc-purple) 45%, transparent);
+  inset: -14px; animation: v3-orbit 18s linear infinite;
+}
+#root .app-shell.dp-studio.dp-next .empty-icon::after { inset: -28px; border-color: color-mix(in srgb, var(--mc-mint) 28%, transparent); animation-duration: 28s; animation-direction: reverse; }
+#root .app-shell.dp-studio.dp-next .empty { padding-block: 54px 46px; }
+#root .app-shell.dp-studio.dp-next .empty h3 { margin-top: 30px; }
+
+/* 04 ─ requirements ───────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .req-panel .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#root .app-shell.dp-studio.dp-next .req-panel .toolbar > .muted { margin-left: auto; font: 500 10.5px var(--mc-mono); letter-spacing: .04em; }
+#root .app-shell.dp-studio.dp-next .req-filters { display: flex; gap: 3px; padding: 3px; border-radius: 11px; background: var(--mc-field); border: 1px solid var(--mc-stroke); }
+#root .app-shell.dp-studio.dp-next .req-filter {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 0; border-radius: 8px;
+  background: transparent; color: var(--mc-muted); font: 650 11.5px var(--mc-display, inherit); cursor: pointer;
+  transition: background-color .25s ease, color .25s ease;
+}
+#root .app-shell.dp-studio.dp-next .req-filter b { font: 600 9.5px var(--mc-mono); padding: 1px 6px; border-radius: 99px; background: color-mix(in srgb, currentColor 14%, transparent); }
+#root .app-shell.dp-studio.dp-next .req-filter:hover:not(:disabled) { color: var(--mc-text); }
+#root .app-shell.dp-studio.dp-next .req-filter.is-on { background: var(--mc-surface-hi); color: var(--mc-text); box-shadow: 0 1px 0 color-mix(in srgb, var(--mc-text) 6%, transparent), 0 6px 16px -8px rgba(0, 0, 0, .5); }
+#root .app-shell.dp-studio.dp-next .req-filter.is-on.p-critical { color: var(--v3-critical); }
+#root .app-shell.dp-studio.dp-next .req-filter.is-on.p-high { color: var(--v3-high); }
+#root .app-shell.dp-studio.dp-next .req-filter.is-on.p-medium { color: var(--v3-medium); }
+#root .app-shell.dp-studio.dp-next .req-filter.is-on.p-low { color: var(--v3-low); }
+#root .app-shell.dp-studio.dp-next .req-filter:disabled { opacity: .35; cursor: default; }
+
+/* status distribution: one bar per status, sized by its count */
+#root .app-shell.dp-studio.dp-next .req-mix { display: flex; gap: 6px; margin: 2px 0 18px; }
+#root .app-shell.dp-studio.dp-next .req-mix-seg { flex-basis: 0; min-width: 72px; display: flex; flex-direction: column; gap: 7px; --seg: var(--mc-slate); }
+#root .app-shell.dp-studio.dp-next .req-mix-seg::before {
+  content: ''; height: 6px; border-radius: 99px; background: var(--seg);
+  transform-origin: 0 50%; animation: v3-draw 1s var(--v3-ease) .25s both;
+}
+#root .app-shell.dp-studio.dp-next .req-mix-seg em { font: 500 10px var(--mc-mono); font-style: normal; letter-spacing: .03em; color: var(--mc-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .app-shell.dp-studio.dp-next .req-mix-seg.s-approved { --seg: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next .req-mix-seg.s-in_development { --seg: var(--mc-purple); }
+#root .app-shell.dp-studio.dp-next .req-mix-seg.s-analyzing { --seg: var(--mc-yellow); }
+#root .app-shell.dp-studio.dp-next .req-mix-seg.s-completed { --seg: color-mix(in srgb, var(--mc-mint) 55%, var(--mc-purple)); }
+
+#root .app-shell.dp-studio.dp-next .req-panel .table-wrap tbody tr:hover { box-shadow: inset 3px 0 0 var(--row-accent, var(--mc-purple)); }
+#root .app-shell.dp-studio.dp-next .req-panel tbody td:last-child svg { color: var(--mc-faint); transition: translate .35s var(--v3-ease), color .2s ease; }
+#root .app-shell.dp-studio.dp-next .req-panel tbody tr:hover td:last-child svg { translate: 5px 0; color: var(--mc-purple); }
+#root .app-shell.dp-studio.dp-next .req-id {
+  font: 600 9.5px var(--mc-mono); letter-spacing: .04em; padding: 2px 6px; border-radius: 5px;
+  background: color-mix(in srgb, var(--mc-purple) 13%, transparent); color: var(--mc-purple);
+}
+
+/* 05 ─ user stories ───────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .stack > .story-panel {
+  overflow: hidden; animation: v3-in .6s var(--v3-ease) calc(var(--i, 0) * 55ms) both;
+  transition: border-color .3s ease, translate .4s var(--v3-ease);
+}
+#root .app-shell.dp-studio.dp-next .story-panel::before {
+  content: ''; position: absolute; left: 0; top: 16px; bottom: 16px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--row-accent, var(--mc-purple)); pointer-events: none;
+}
+#root .app-shell.dp-studio.dp-next .story-panel:hover { border-color: var(--mc-stroke-hi); translate: 3px 0; }
+#root .app-shell.dp-studio.dp-next .story-icon { background: color-mix(in srgb, var(--row-accent, var(--mc-purple)) 14%, transparent); color: var(--row-accent, var(--mc-purple)); }
+#root .app-shell.dp-studio.dp-next .story-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+#root .app-shell.dp-studio.dp-next .story-points {
+  display: inline-flex; align-items: baseline; gap: 4px; padding: 5px 9px; border-radius: 9px;
+  border: 1px solid var(--mc-stroke); font: 600 9px var(--mc-mono); letter-spacing: .08em; color: var(--mc-muted);
+}
+#root .app-shell.dp-studio.dp-next .story-points b { font: 750 14px/1 var(--mc-display); letter-spacing: 0; color: var(--mc-text); font-variant-numeric: tabular-nums; }
+#root .app-shell.dp-studio.dp-next .story-toggle svg { transition: rotate .4s var(--v3-ease); }
+#root .app-shell.dp-studio.dp-next .story-panel.is-open .story-toggle svg { rotate: 180deg; }
+#root .app-shell.dp-studio.dp-next .story-panel.is-open { border-color: color-mix(in srgb, var(--row-accent, var(--mc-purple)) 45%, var(--mc-stroke)); translate: 0 0; }
+#root .app-shell.dp-studio.dp-next .criteria-list { animation: v3-in .5s var(--v3-ease) both; }
+#root .app-shell.dp-studio.dp-next .criterion { border-left: 2px solid color-mix(in srgb, var(--mc-mint) 50%, transparent); }
+
+/* 06 ─ sprints ────────────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .sprint-card { transition: translate .45s var(--v3-ease), border-color .3s ease; }
+#root .app-shell.dp-studio.dp-next .sprint-card:hover { translate: 0 -4px; border-color: var(--mc-stroke-hi); }
+#root .app-shell.dp-studio.dp-next .sprint-card.is-active {
+  border-color: color-mix(in srgb, var(--mc-mint) 42%, var(--mc-stroke));
+  background: linear-gradient(165deg, color-mix(in srgb, var(--mc-mint) 8%, var(--mc-surface)), var(--mc-surface) 58%);
+}
+#root .app-shell.dp-studio.dp-next .sprint-card.is-active::before {
+  content: ''; position: absolute; left: 22px; right: 22px; top: -1px; height: 2px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--mc-mint), transparent);
+}
+#root .app-shell.dp-studio.dp-next .sprint-card.is-late { border-color: color-mix(in srgb, var(--mc-coral) 45%, var(--mc-stroke)); }
+#root .app-shell.dp-studio.dp-next .sprint-dates { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+#root .app-shell.dp-studio.dp-next .sprint-due {
+  margin-left: auto; font: 600 9.5px var(--mc-mono); font-style: normal; letter-spacing: .05em; padding: 3px 8px; border-radius: 99px;
+  background: color-mix(in srgb, var(--mc-purple) 14%, transparent); color: var(--mc-purple);
+}
+#root .app-shell.dp-studio.dp-next .sprint-card.is-active .sprint-due { background: color-mix(in srgb, var(--mc-mint) 14%, transparent); color: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next .sprint-card.is-late .sprint-due { background: color-mix(in srgb, var(--mc-coral) 16%, transparent); color: var(--mc-coral); }
+#root .app-shell.dp-studio.dp-next .sprint-track { height: 6px; background: color-mix(in srgb, var(--mc-text) 8%, transparent); }
+#root .app-shell.dp-studio.dp-next .progress-track > .sprint-bar {
+  width: 100%; border-radius: 99px; transform-origin: 0 50%; transform: scaleX(var(--p, 0));
+  background: linear-gradient(90deg, var(--mc-purple), var(--mc-mint));
+  animation: v3-fill 1.2s var(--v3-ease) .25s both; transition: transform .7s var(--v3-ease);
+}
+
+/* 07 ─ kanban board ───────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .kanban-col { --col-accent: var(--mc-slate); position: relative; transition: border-color .25s ease, background-color .25s ease; }
+#root .app-shell.dp-studio.dp-next .kanban-col.col-in_progress { --col-accent: var(--mc-purple); }
+#root .app-shell.dp-studio.dp-next .kanban-col.col-review { --col-accent: var(--mc-yellow); }
+#root .app-shell.dp-studio.dp-next .kanban-col.col-done { --col-accent: var(--mc-mint); }
+#root .app-shell.dp-studio.dp-next .kanban-col::before {
+  content: ''; position: absolute; left: 16px; right: 16px; top: -1px; height: 2px; border-radius: 0 0 2px 2px;
+  background: var(--col-accent); pointer-events: none; transform-origin: 0 50%; animation: v3-draw .9s var(--v3-ease) .2s both;
+}
+#root .app-shell.dp-studio.dp-next .kanban-head > span { background: color-mix(in srgb, var(--col-accent) 16%, transparent); color: var(--col-accent); font-variant-numeric: tabular-nums; }
+#root .app-shell.dp-studio.dp-next .kanban-col.is-over { border-color: var(--col-accent); background: color-mix(in srgb, var(--col-accent) 7%, var(--mc-surface)); }
+#root .app-shell.dp-studio.dp-next .kanban-col.is-over .add-card { border-color: var(--col-accent); color: var(--col-accent); }
+#root .app-shell.dp-studio.dp-next .task-card { cursor: grab; transition: translate .35s var(--v3-ease), border-color .25s ease, opacity .25s ease; }
+#root .app-shell.dp-studio.dp-next .task-card::before {
+  content: ''; position: absolute; left: -1px; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0;
+  background: var(--row-accent, transparent); pointer-events: none;
+}
+#root .app-shell.dp-studio.dp-next .task-card:hover { translate: 0 -3px; border-color: var(--mc-stroke-hi); }
+#root .app-shell.dp-studio.dp-next .task-card:active { cursor: grabbing; }
+#root .app-shell.dp-studio.dp-next .task-card.is-dragging { opacity: .4; }
+#root .app-shell.dp-studio.dp-next .add-card { transition: border-color .25s ease, color .25s ease, background-color .25s ease; }
+
+/* 08 ─ members ────────────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .avatar.dp-hue {
+  background: linear-gradient(140deg, hsl(var(--hue) 78% 72%), hsl(calc(var(--hue) + 48) 62% 52%));
+  color: #0d1222; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35); font-weight: 800;
+}
+#root .app-shell.dp-studio.dp-next .member { margin-inline: -12px; padding-inline: 12px; border-radius: 12px; transition: background-color .25s ease; }
+#root .app-shell.dp-studio.dp-next .member:hover { background: color-mix(in srgb, var(--mc-purple) 7%, transparent); }
+#root .app-shell.dp-studio.dp-next .member-name span { color: var(--mc-muted); }
+#root .app-shell.dp-studio.dp-next .role-pill { font: 600 10px var(--mc-mono); letter-spacing: .05em; padding: 4px 10px; border-radius: 99px; }
+#root .app-shell.dp-studio.dp-next .role-pill.role-owner { background: color-mix(in srgb, var(--mc-yellow) 16%, transparent); color: var(--mc-yellow); }
+#root .app-shell.dp-studio.dp-next .role-pill.role-viewer { background: color-mix(in srgb, var(--mc-text) 8%, transparent); color: var(--mc-muted); }
+#root .app-shell.dp-studio.dp-next .members-invite input,
+#root .app-shell.dp-studio.dp-next .dp-member-role-select {
+  height: 38px; border-radius: 10px; border: 1px solid var(--mc-stroke); background: var(--mc-field); color: var(--mc-text); padding: 0 12px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+#root .app-shell.dp-studio.dp-next .members-invite input:focus { outline: none; border-color: var(--mc-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-purple) 22%, transparent); }
+
+/* 09 ─ account ────────────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .dp-account-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px; margin-bottom: 8px;
+  font: 600 10px var(--mc-mono); letter-spacing: .12em; color: var(--mc-purple);
+}
+#root .app-shell.dp-studio.dp-next .dp-account-eyebrow::before { content: ''; width: 22px; height: 1px; background: currentColor; opacity: .6; }
+#root .app-shell.dp-studio.dp-next .dp-account-page > p { color: var(--mc-muted); opacity: 1; }
+#root .app-shell.dp-studio.dp-next .dp-account-id {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px; margin-bottom: 20px;
+  border: 1px solid var(--mc-stroke); border-radius: 18px;
+  background: linear-gradient(120deg, color-mix(in srgb, var(--mc-purple) 9%, var(--mc-surface)), var(--mc-surface) 60%);
+  animation: v3-in .6s var(--v3-ease) .1s both;
+}
+#root .app-shell.dp-studio.dp-next .dp-account-id strong { display: block; font: 750 16px var(--mc-display); color: var(--mc-text); }
+#root .app-shell.dp-studio.dp-next .dp-account-id span { font-size: 12.5px; color: var(--mc-muted); }
+#root .app-shell.dp-studio.dp-next .dp-account-id em {
+  margin-left: auto; font: 600 10px var(--mc-mono); font-style: normal; letter-spacing: .08em; padding: 5px 11px; border-radius: 99px;
+  background: color-mix(in srgb, var(--mc-purple) 15%, transparent); color: var(--mc-purple);
+}
+#root .app-shell.dp-studio.dp-next .dp-account-card { background: var(--mc-surface); border-color: var(--mc-stroke); border-radius: 18px; }
+#root .app-shell.dp-studio.dp-next .dp-account-grid > .dp-account-card { animation: v3-in .6s var(--v3-ease) .18s both; }
+#root .app-shell.dp-studio.dp-next .dp-account-grid > .dp-account-card + .dp-account-card { animation-delay: .26s; }
+#root .app-shell.dp-studio.dp-next .dp-account-card label { color: var(--mc-muted); font-size: 12.5px; }
+#root .app-shell.dp-studio.dp-next .dp-account-card input {
+  background: var(--mc-field); border-color: var(--mc-stroke); color: var(--mc-text); font-size: 14px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+#root .app-shell.dp-studio.dp-next .dp-account-card input:focus { outline: none; border-color: var(--mc-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-purple) 22%, transparent); }
+#root .app-shell.dp-studio.dp-next .dp-account-card button {
+  background: linear-gradient(135deg, #7572f4, #8a5fe0 65%, #b58ce9); color: #fff; border-radius: 11px;
+  box-shadow: 0 10px 24px -12px rgba(117, 114, 244, .8); transition: translate .3s var(--v3-ease), opacity .2s ease;
+}
+#root .app-shell.dp-studio.dp-next .dp-account-card button:hover:not(:disabled) { translate: 0 -2px; }
+#root .app-shell.dp-studio.dp-next .dp-account-card small { color: var(--mc-faint); }
+
+/* 10 ─ AI pages ───────────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .eng-heading { position: relative; padding-bottom: 22px; }
+#root .app-shell.dp-studio.dp-next .eng-heading::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--mc-purple) 70%, transparent), var(--mc-stroke) 34%, transparent 92%);
+  transform-origin: 0 50%; animation: v3-draw 1.1s var(--v3-ease) .12s both;
+}
+#root .app-shell.dp-studio.dp-next .eng-heading-icon {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--mc-purple) 26%, transparent), color-mix(in srgb, var(--mc-mint) 12%, transparent));
+  color: var(--mc-purple); border: 1px solid color-mix(in srgb, var(--mc-purple) 30%, transparent);
+}
+#root .app-shell.dp-studio.dp-next .eng-metrics > * { animation: au-pop .55s var(--v3-ease) both; }
+#root .app-shell.dp-studio.dp-next .eng-metrics > :nth-child(2) { animation-delay: .07s; }
+#root .app-shell.dp-studio.dp-next .eng-metrics > :nth-child(3) { animation-delay: .14s; }
+#root .app-shell.dp-studio.dp-next .eng-metrics > :nth-child(4) { animation-delay: .21s; }
+#root .app-shell.dp-studio.dp-next .eng-metric strong { font-variant-numeric: tabular-nums; }
+#root .app-shell.dp-studio.dp-next .eng-placeholder { position: relative; padding-block: 46px; }
+#root .app-shell.dp-studio.dp-next .eng-placeholder > svg { color: var(--mc-purple); }
+#root .app-shell.dp-studio.dp-next .eng-placeholder::before {
+  content: ''; position: absolute; left: 50%; top: 46px; width: 76px; height: 76px; margin: -22px 0 0 -38px; border-radius: 50%;
+  border: 1px dashed color-mix(in srgb, var(--mc-purple) 40%, transparent); pointer-events: none;
+  animation: v3-orbit 20s linear infinite;
+}
+
+/* 11 ─ responsive ─────────────────────────────────────────────────────── */
+#root .app-shell.dp-studio.dp-next .req-filter { white-space: nowrap; flex: none; }
+@media (max-width: 760px) {
+  #root .app-shell.dp-studio.dp-next .ai-pill { display: none; }
+}
+/* requirements table becomes a list of cards on phones */
+@media (max-width: 700px) {
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap table,
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap tbody { display: block; width: 100%; min-width: 0; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap thead { display: none; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap tbody tr {
+    display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 10px 8px;
+    padding: 14px 6px 14px 12px; border-bottom: 1px solid var(--mc-stroke);
+  }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap td { display: block; padding: 0; border: 0; min-width: 0; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap td:nth-child(1) { grid-column: 1 / -1; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap td:nth-child(4) { justify-self: end; font-size: 11px; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap td:nth-child(5) { display: none; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap tbody tr { box-shadow: inset 3px 0 0 var(--row-accent, transparent); }
+}
+@media (max-width: 900px) {
+  #root .app-shell.dp-studio.dp-next .req-panel .toolbar > .muted { margin-left: 0; }
+  #root .app-shell.dp-studio.dp-next .req-filters { width: 100%; overflow-x: auto; }
+  #root .app-shell.dp-studio.dp-next .story-panel:hover { translate: 0 0; }
+  #root .app-shell.dp-studio.dp-next .dp-account-id { flex-wrap: wrap; }
+  #root .app-shell.dp-studio.dp-next .dp-account-id em { margin-left: 0; }
+}
+@media (hover: none) {
+  #root .app-shell.dp-studio.dp-next .task-card:hover,
+  #root .app-shell.dp-studio.dp-next .sprint-card:hover { translate: 0 0; }
+}

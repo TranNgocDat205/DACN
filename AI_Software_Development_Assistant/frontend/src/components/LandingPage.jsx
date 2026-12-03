@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowRight, ArrowUpRight, ArrowDownRight, ArrowUp, Check, CheckCheck,
   CheckCircle2, ChevronDown, Code2, Database, FileText, GitBranch,
@@ -7,6 +7,9 @@ import {
   Zap, CircleDot, BookOpen, Workflow, ScanSearch, Route,
   Github, PanelLeft, MessagesSquare, MoveUpRight, Clock3
 } from 'lucide-react';
+import { SplitWords } from './MotionKit.jsx';
+import NeuralField from './NeuralField.jsx';
+import { AnimatedMetric } from './PremiumMotion.jsx';
 import './LandingPage.css';
 
 /**
@@ -110,6 +113,69 @@ function FeatureArt({ type }) {
   return <div className="lp-feature-art-trace" aria-hidden="true"><span>REQUIREMENT</span><i/><span>STORY</span><i/><span>TASK</span><i/><span>RELEASE</span></div>;
 }
 
+
+const STORY_STEPS = [
+  { id:'01', stage:'ANALYZE', icon: FileText, title:'Định hình yêu cầu', desc:'Thêm Requirement, phân tích chất lượng và kiểm tra xung đột.', stat:['6 REQ','1 xung đột','12 Story'] },
+  { id:'02', stage:'PLAN', icon: GitBranch, title:'Chuyển thành kế hoạch', desc:'Liên kết Story, Acceptance Criteria, Task và Sprint.', stat:['12 Story','24 Task','4 cột Sprint'] },
+  { id:'03', stage:'TRACE', icon: Network, title:'Đánh giá mọi thay đổi', desc:'Mô phỏng tác động trước khi chỉnh sửa dữ liệu chính thức.', stat:['1 thay đổi','7 phần tử bị ảnh hưởng','0 tự sửa'] },
+  { id:'04', stage:'SHIP', icon: CheckCheck, title:'Truy vết đến bàn giao', desc:'Rà soát công việc, tiêu chí nghiệm thu và nguồn tri thức.', stat:['6/6 REQ khép kín','24/24 Task','Sẵn sàng release'] }
+];
+
+/** Pinned, scroll-driven story: the same graph re-arranges itself for each stage of the workflow. */
+function StoryScene() {
+  const ref = useRef(null);
+  const progress = useRef(0);
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const el = ref.current; if (!el) return undefined;
+    let raf = 0;
+    let rail = null;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const total = Math.max(1, r.height - window.innerHeight);
+      const p = Math.min(1, Math.max(0, -r.top / total));
+      progress.current = p;
+      /* drive the rail with a transform on the rail itself — a custom property on the
+         section would re-style the whole pinned scene on every scroll frame */
+      if (!rail) rail = el.querySelector('.lp-story-rail i');
+      if (rail) rail.style.transform = 'scaleX(' + p.toFixed(4) + ')';
+      const s = p * 4;
+      setStep(cur => { const next = s < .45 ? 0 : Math.min(4, Math.round(s)); return next === cur ? cur : next; });
+    };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('scroll', onScroll); window.removeEventListener('resize', onScroll); };
+  }, []);
+  const current = step > 0 ? STORY_STEPS[step - 1] : null;
+  return <section className="lp-story" id="workflow" ref={ref} aria-labelledby="lp-workflow-title">
+    <div className="lp-story-sticky">
+      <NeuralField mode="story" progressRef={progress} className="lp-story-canvas"/>
+      <div className="lp-container lp-story-grid">
+        <div className="lp-story-copy">
+          <span className="lp-section-index">02 / HOW IT WORKS</span>
+          <h2 id="lp-workflow-title">Từ yêu cầu đầu tiên.<br/><em>Đến bản release.</em></h2>
+          <p className="lp-story-hint"><i/> Cuộn để xem cùng một đồ thị tự sắp xếp lại qua từng giai đoạn · dữ liệu minh họa</p>
+          <ol className="lp-story-steps">
+            {STORY_STEPS.map((s, i) => <li key={s.id} className={step === i + 1 ? 'is-active' : step > i + 1 ? 'is-past' : ''}>
+              <span className="lp-story-num">{s.id}</span>
+              <div><h3>{s.title}</h3><p>{s.desc}</p></div>
+              <s.icon size={20} strokeWidth={1.7} aria-hidden="true"/>
+            </li>)}
+          </ol>
+        </div>
+        <div className="lp-story-hud" aria-hidden="true">
+          <span className="lp-story-stage">STAGE {String(step).padStart(2, '0')} / 04 <b>{current ? current.stage : 'CHAOS'}</b></span>
+          <span className="lp-story-stats" key={step}>{(current ? current.stat : ['42 phần tử', 'chưa liên kết', 'chưa truy vết']).map(t => <i key={t}>{t}</i>)}</span>
+        </div>
+      </div>
+      <div className="lp-story-rail" aria-hidden="true"><i/></div>
+    </div>
+  </section>;
+}
+
 export default function LandingPage({ onStart, onRegister = onStart, theme = 'light', onThemeChange }) {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [activeView, setActiveView] = useState('conflicts');
@@ -154,12 +220,13 @@ export default function LandingPage({ onStart, onRegister = onStart, theme = 'li
       </div>
     </header>
     <main id="main-content">
-      <section className="lp-hero" id="top" aria-labelledby="lp-hero-heading">
+      <section className="lp-hero" id="top" aria-labelledby="lp-hero-heading" data-cursor="Nhấn để tạo xung">
+        <NeuralField mode="hero" className="lp-hero-field"/>
         <div className="lp-hero-noise" aria-hidden="true"/>
         <div className="lp-container lp-hero-grid">
           <div className="lp-hero-copy">
             <div className="lp-eyebrow"><span className="lp-eyebrow-line"/> ENGINEERING INTELLIGENCE / 2026 <span className="lp-eyebrow-star">✳</span></div>
-            <h1 id="lp-hero-heading">Ý tưởng lớn.<br/><span>Ít điểm mù.</span><br/><em>Ship tự tin.</em></h1>
+            <h1 id="lp-hero-heading" aria-label="Ý tưởng lớn. Ít điểm mù. Ship tự tin."><SplitWords text="Ý tưởng lớn." start={120}/><br/><span aria-hidden="true"><SplitWords text="Ít điểm mù." start={420}/></span><br/><em aria-hidden="true"><SplitWords text="Ship tự tin." start={760}/></em></h1>
             <p className="lp-hero-lead">Từ một dòng yêu cầu đến sản phẩm sẵn sàng bàn giao. DevPilot kết nối <strong>AI, Agile và tri thức dự án</strong> trong một nhịp làm việc rõ ràng.</p>
             <div className="lp-hero-buttons"><button className="lp-button lp-button-primary" type="button" onClick={onStart}>Khám phá workspace <ArrowUpRight size={19}/></button><a className="lp-button lp-button-ghost" href="#features">Xem khả năng <ArrowDownRight size={18}/></a></div>
             <div className="lp-hero-caption"><span className="lp-hero-caption-icon"><Check size={13}/></span> Dành cho Product Owner, BA, Developer và QA <span className="lp-hero-caption-slash">/</span> BUILT FOR TEAMS</div>
@@ -171,25 +238,17 @@ export default function LandingPage({ onStart, onRegister = onStart, theme = 'li
             <PreviewPanel activeView={activeView} setActiveView={setActiveView}/>
           </div>
         </div>
-        <div className="lp-hero-bottom"><div className="lp-container lp-hero-bottom-inner"><span>PLAN WITH INTENT</span><span>BUILD WITH CONTEXT</span><span>SHIP WITH CONFIDENCE</span><span>✦</span></div></div>
+        <div className="lp-hero-bottom"><div className="lp-container lp-hero-bottom-inner lp-marquee" aria-label="Plan with intent. Build with context. Ship with confidence."><div className="lp-marquee-track" aria-hidden="true">{[0,1,2].map(k=><React.Fragment key={k}><span>PLAN WITH INTENT</span><span className="lp-marquee-star">✦</span><span>BUILD WITH CONTEXT</span><span className="lp-marquee-star">✦</span><span>SHIP WITH CONFIDENCE</span><span className="lp-marquee-star">✦</span></React.Fragment>)}</div></div></div>
       </section>
 
       <section className="lp-logos" aria-label="Các giai đoạn được hỗ trợ"><div className="lp-container lp-logos-inner"><span>ONE WORKSPACE, EVERY STAGE</span><div><span><FileText size={17}/> ANALYZE</span><i/><span><Workflow size={17}/> PLAN</span><i/><span><Code2 size={17}/> BUILD</span><i/><span><ShieldCheck size={17}/> VALIDATE</span></div></div></section>
 
       <section className="lp-features lp-section" id="features" aria-labelledby="lp-features-title"><div className="lp-container">
         <div className="lp-section-heading lp-reveal"><span className="lp-section-index">01 / THE TOOLKIT</span><div><h2 id="lp-features-title">Không chỉ quản lý.<br/><em>Thấu hiểu cả dự án.</em></h2><p>Những công cụ vừa đủ mạnh để xử lý phần khó nhất của phát triển phần mềm: sự không chắc chắn.</p></div></div>
-        <div className="lp-feature-grid">{FEATURES.map(f=><article key={f.num} className={`lp-feature-card lp-${f.tone} ${f.size} lp-reveal`}><div className="lp-feature-top"><span>{f.num} / {f.tag}</span><f.icon size={22} strokeWidth={1.75}/></div><div className="lp-feature-content"><h3>{f.name}</h3><p>{f.desc}</p></div><FeatureArt type={f.art}/></article>)}</div>
+        <div className="lp-feature-grid">{FEATURES.map((f,fi)=><article key={f.num} style={{'--i':fi}} className={`lp-feature-card lp-${f.tone} ${f.size} lp-reveal`}><div className="lp-feature-top"><span>{f.num} / {f.tag}</span><f.icon size={22} strokeWidth={1.75}/></div><div className="lp-feature-content"><h3>{f.name}</h3><p>{f.desc}</p></div><FeatureArt type={f.art}/></article>)}</div>
       </div></section>
 
-      <section className="lp-process lp-section" id="workflow" aria-labelledby="lp-workflow-title"><div className="lp-container lp-process-container"><div className="lp-section-heading lp-section-heading-inverse lp-reveal"><span className="lp-section-index">02 / HOW IT WORKS</span><div><h2 id="lp-workflow-title">Từ yêu cầu đầu tiên.<br/><em>Đến bản release.</em></h2><p>Một quy trình có thể kiểm soát: AI hỗ trợ hiểu vấn đề, con người đưa ra quyết định.</p></div></div>
-        <div className="lp-process-grid">{[
-          {id:'01',icon:FileText,title:'Định hình yêu cầu',desc:'Thêm Requirement, phân tích chất lượng và kiểm tra xung đột.'},
-          {id:'02',icon:GitBranch,title:'Chuyển thành kế hoạch',desc:'Liên kết Story, Acceptance Criteria, Task và Sprint.'},
-          {id:'03',icon:Network,title:'Đánh giá mọi thay đổi',desc:'Mô phỏng tác động trước khi chỉnh sửa dữ liệu chính thức.'},
-          {id:'04',icon:CheckCheck,title:'Truy vết đến bàn giao',desc:'Rà soát công việc, tiêu chí nghiệm thu và nguồn tri thức.'}
-        ].map((s,i)=><article className="lp-process-step lp-reveal" key={s.id}><span className="lp-process-numeral">{s.id}</span><div className="lp-process-icon"><s.icon size={25} strokeWidth={1.7}/></div><h3>{s.title}</h3><p>{s.desc}</p>{i<3&&<ArrowRight size={20} className="lp-process-arrow" aria-hidden="true"/>}</article>)}</div>
-        <div className="lp-process-bottom"><span>THE RESULT</span><p>Ít giả định vô hình hơn. Nhiều quyết định có căn cứ hơn.</p><ArrowUpRight size={21}/></div>
-      </div></section>
+      <StoryScene/>
 
       <section className="lp-why lp-section" id="why" aria-labelledby="lp-why-title"><div className="lp-container lp-why-grid"><div className="lp-why-copy lp-reveal"><span className="lp-section-index">03 / BUILT DIFFERENT</span><h2 id="lp-why-title">AI tạo ra kết quả.<br/><em>DevPilot tạo ra ngữ cảnh.</em></h2><p>Chatbot có thể đưa ra câu trả lời. Một engineering workspace tốt phải biết câu trả lời ấy đang liên quan đến yêu cầu nào, công việc nào và quyết định nào.</p><button type="button" className="lp-text-link" onClick={onStart}>Bắt đầu với dự án của bạn <ArrowUpRight size={18}/></button></div>
         <div className="lp-why-visual lp-reveal"><div className="lp-why-top"><span>ONE CONNECTED SYSTEM</span><span>DP / 2026</span></div><div className="lp-why-center"><div className="lp-why-center-arc arc1"/><div className="lp-why-center-arc arc2"/><div className="lp-why-center-badge"><Sparkles size={28}/><strong>DEV<br/>PILOT</strong></div><span className="lp-why-node n1"><FileText size={15}/> REQUIREMENT</span><span className="lp-why-node n2"><Database size={15}/> KNOWLEDGE</span><span className="lp-why-node n3"><GitBranch size={15}/> SPRINT</span><span className="lp-why-node n4"><ShieldCheck size={15}/> RELEASE</span></div><div className="lp-why-bottom">CONTEXT → DECISION → DELIVERY <MoveUpRight size={17}/></div></div>
@@ -199,9 +258,9 @@ export default function LandingPage({ onStart, onRegister = onStart, theme = 'li
         {number:'03',label:'CÔNG CỤ AI CHUYÊN SÂU',desc:'Conflict · Impact · Traceability'},
         {number:'02',label:'NGUỒN TRI THỨC',desc:'Tài liệu dự án · Web chính thống'},
         {number:'01',label:'WORKSPACE THỐNG NHẤT',desc:'Requirement · Story · Sprint · Task'}
-      ].map(x=><div key={x.number} className="lp-proof-stat"><strong>{x.number}<span>+</span></strong><span>{x.label}</span><p>{x.desc}</p></div>)}</div></div></section>
+      ].map(x=><div key={x.number} className="lp-proof-stat"><strong><AnimatedMetric value={Number(x.number)}/><span>+</span></strong><span>{x.label}</span><p>{x.desc}</p></div>)}</div></div></section>
 
-      <section className="lp-faq lp-section" id="faq" aria-labelledby="lp-faq-title"><div className="lp-container lp-faq-grid"><div className="lp-faq-intro lp-reveal"><span className="lp-section-index">05 / QUESTIONS, ANSWERED</span><h2 id="lp-faq-title">Có câu hỏi?<br/><em>Ở đây có lời giải.</em></h2><p>Những điều bạn nên biết trước khi trải nghiệm DevPilot.</p><span className="lp-faq-decor" aria-hidden="true">?</span></div><div className="lp-faq-list lp-reveal">{FAQ.map((f,i)=><div className={'lp-faq-item'+(openFaq===i?' is-open':'')} key={f.q}><h3><button type="button" aria-expanded={openFaq===i} aria-controls={'faq-answer-'+i} onClick={()=>setOpenFaq(cur=>cur===i?-1:i)}><span className="lp-faq-num">0{i+1}</span><span>{f.q}</span><ChevronDown size={20}/></button></h3><div id={'faq-answer-'+i} hidden={openFaq!==i}><p>{f.a}</p></div></div>)}</div></div></section>
+      <section className="lp-faq lp-section" id="faq" aria-labelledby="lp-faq-title"><div className="lp-container lp-faq-grid"><div className="lp-faq-intro lp-reveal"><span className="lp-section-index">05 / QUESTIONS, ANSWERED</span><h2 id="lp-faq-title">Có câu hỏi?<br/><em>Ở đây có lời giải.</em></h2><p>Những điều bạn nên biết trước khi trải nghiệm DevPilot.</p><span className="lp-faq-decor" aria-hidden="true">?</span></div><div className="lp-faq-list lp-reveal">{FAQ.map((f,i)=><div className={'lp-faq-item'+(openFaq===i?' is-open':'')} key={f.q}><h3><button type="button" aria-expanded={openFaq===i} aria-controls={'faq-answer-'+i} onClick={()=>setOpenFaq(cur=>cur===i?-1:i)}><span className="lp-faq-num">0{i+1}</span><span>{f.q}</span><ChevronDown size={20}/></button></h3><div id={'faq-answer-'+i} className="lp-faq-a" role="region" aria-hidden={openFaq!==i} inert={openFaq!==i}><div className="lp-faq-a-in"><p>{f.a}</p></div></div></div>)}</div></div></section>
 
       <section className="lp-endcta" aria-labelledby="lp-endcta-title"><div className="lp-container lp-endcta-grid"><div><span className="lp-endcta-tag"><Zap size={15}/> THE NEXT BUILD STARTS HERE</span><h2 id="lp-endcta-title">Đừng chỉ build nhanh.<br/><em>Build đúng.</em></h2><p>Đưa yêu cầu, đội ngũ và tri thức về cùng một nơi — và bắt đầu tạo ra phần mềm rõ ràng hơn.</p><button type="button" className="lp-button lp-button-primary" onClick={onStart}>Vào DevPilot Studio <ArrowUpRight size={20}/></button></div><div className="lp-endcta-orbit" aria-hidden="true"><div><span>THINK</span><span>PLAN</span><span>SHIP</span></div><span className="lp-endcta-logo">d.</span></div></div></section>
     </main>

@@ -48,7 +48,7 @@
 }
 #root .app-shell.dp-next .main-content {
   position:relative;max-width:1880px;padding:29px clamp(17px,3vw,54px) 75px;
-  min-width:0;animation:dp-page-opacity-in .48s cubic-bezier(.2,.8,.2,1) both;
+  min-width:0;animation:dp-page-in .48s cubic-bezier(.2,.8,.2,1) both;
 }
 #root .app-shell.dp-next .topbar {
   background:color-mix(in srgb,var(--mc-bg) 87%,transparent);
@@ -399,9 +399,6 @@
 #root .dp-landing .lp-brand-symbol{border-radius:11px;background:linear-gradient(133deg,#6467d9,#78c8d7);color:white}
 
 /* Motion rules: readable in every accessibility setting. */
-/* Avoid transform on .main-content: transformed ancestors turn position:fixed
-   requirement drawers into content-sized overlays instead of viewport overlays. */
-@keyframes dp-page-opacity-in{from{opacity:0}to{opacity:1}}
 @keyframes dp-page-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @keyframes dp-dialog-enter{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes dp-chat-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
@@ -524,3 +521,6 @@
 @media (prefers-reduced-motion:reduce){
   #root .app-shell.dp-next .dp-side-link.active:before{animation:none!important}
 }
+
+/* Account management */
+.dp-account-page{max-width:1050px;margin:0 auto;padding:22px 8px}.dp-account-page h1{font-size:clamp(26px,3vw,36px);margin:0 0 8px}.dp-account-page>p{opacity:.7;margin-bottom:25px}.dp-account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}.dp-account-card{background:var(--surface,#182334);border:1px solid rgba(128,145,180,.25);border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:15px;box-shadow:0 15px 40px rgba(0,0,0,.09)}.dp-account-card h2{margin:0 0 8px;font-size:20px}.dp-account-card label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}.dp-account-card input{padding:12px;border-radius:10px;border:1px solid rgba(128,145,180,.4);background:transparent;color:inherit;width:100%}.dp-account-card input:disabled{opacity:.6}.dp-account-card button{padding:12px 18px;background:#526bfa;border:0;color:white;border-radius:10px;font-weight:700;cursor:pointer}.dp-account-card button:disabled{opacity:.5}

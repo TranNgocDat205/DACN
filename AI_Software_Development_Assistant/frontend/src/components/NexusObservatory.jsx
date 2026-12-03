@@ -30,7 +30,7 @@ export default function NexusObservatory({ project, data, aiStatus, navigate }) 
   const done = tasks.filter(task => task.status === 'DONE').length;
   const counts = [totalRequirements, totalStories, tasks.length, done];
   const completion = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
-  const aiConfigured = Boolean(aiStatus?.llm_configured) && aiStatus?.status !== 'offline';
+  const aiConfigured = Boolean(aiStatus?.llm_configured) && aiStatus?.status !== 'offline' && aiStatus?.ollama_running !== false && !(aiStatus?.ollama_missing_models || []).length;
   const nodes = useMemo(() => ACTIONS.map((item,index) => ({ ...item, count:counts[index] })), [totalRequirements,totalStories,tasks.length,done]);
   const current = nodes.find(node=>node.id===selected) || nodes[0];
   const IndexIcon = current.icon;

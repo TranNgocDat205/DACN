@@ -26,9 +26,14 @@ public class DocumentsController {
     Document doc=new Document();doc.projectId=projectId;doc.filename=name;doc.externalId=String.valueOf(result.get("document_id"));doc.chunkCount=((Number)result.getOrDefault("chunks",0)).intValue();doc.uploadedBy=auth.currentUser();
     return documents.save(doc);
   }
-  @DeleteMapping("/documents/{id}") public void delete(@PathVariable Long projectId,@PathVariable Long id){access.write(projectId);
-    access.require(projectId);Document doc=documents.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));access.ensure(projectId.equals(doc.projectId));
-    ai.deleteDoc(projectId,doc.externalId);documents.delete(doc);
+  @DeleteMapping("/documents/{id}") public Map<String,Object> delete(@PathVariable Long projectId,@PathVariable Long id){
+    access.write(projectId);
+    Document doc=documents.findById(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+    access.ensure(projectId.equals(doc.projectId));
+    // Do not remove SQL metadata when FastAPI is unreachable or returns an unexpected error.
+    boolean indexAlreadyMissing=ai.deleteDoc(projectId,doc.externalId);
+    documents.delete(doc);
+    return Map.of("removed",true,"indexAlreadyMissing",indexAlreadyMissing);
   }
   record OfficialSearch(String query,Integer limit) {}
   record OfficialImport(String sourceId) {}

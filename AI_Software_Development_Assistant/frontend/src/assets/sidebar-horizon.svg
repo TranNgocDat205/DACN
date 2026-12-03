@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 270" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<defs>
+ <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#1d2246" stop-opacity="0"/><stop offset=".64" stop-color="#54417c"/><stop offset="1" stop-color="#574270"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#ffc795" stop-opacity=".6"/><stop offset="1" stop-color="#ffc795" stop-opacity="0"/></radialGradient>
+ <linearGradient id="hill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5c4c88"/><stop offset="1" stop-color="#34345d"/></linearGradient>
+</defs>
+<rect width="360" height="270" fill="url(#sky)"/>
+<ellipse cx="249" cy="175" rx="112" ry="80" fill="url(#glow)"/>
+<circle cx="256" cy="174" r="34" fill="#ffd6b4"/>
+<path d="M0 199 45 157l44 38 57-68 72 70 48-46 45 30 49-40v129H0Z" fill="#49467a"/>
+<path d="M0 211 47 181l47 35 49-48 55 31 48-25 44 24 70-40v112H0Z" fill="url(#hill)"/>
+<path d="M0 232 62 206l46 26 48-15 45 15 39-28 57 33 63-28v61H0Z" fill="#252b54"/>
+<g fill="#1b2a46">
+ <path d="M8 235 30 186l-10 7 12-30 12 30-9-7 23 49Zm37 20 28-67-12 9 13-36 16 36-12-9 29 67Zm210 15 26-54-10 8 11-35 15 35-10-8 22 54Zm60 0 19-44-7 5 8-28 13 28-8-5 21 44Z"/>
+</g>
+<g fill="#ffc995" opacity=".9"><circle cx="22" cy="164" r="2"/><circle cx="121" cy="186" r="2"/><circle cx="343" cy="144" r="1.7"/></g>
+</svg>

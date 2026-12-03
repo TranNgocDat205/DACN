@@ -1,0 +1,793 @@
+/* ======================================================================
+   DEVPILOT | PASTEL HORIZON – calm product design refresh (2026)
+   This layer changes presentation only. No API, permissions, routes or AI
+   logic has been modified. Loaded after legacy studio/nebula styles.
+   ====================================================================== */
+
+/* Friendly modern SaaS palette, no neon. Keep explicit dark support. */
+#root .app-shell.dp-next[data-theme="light"] {
+  --bg: #f6f4ff;
+  --surface: #fffefd;
+  --surface-2: #f6f3fd;
+  --surface-3: #eee9fa;
+  --line: #e7e2f3;
+  --line-strong: #d7cdef;
+  --ink: #20294a;
+  --ink-2: #53607a;
+  --ink-3: #75809c;
+  --brand: #7454d8;
+  --brand-strong: #5a3bb8;
+  --brand-ink: #fff;
+  --signal: #8263dd;
+  --signal-line: linear-gradient(90deg,#8061e4,#b6a6fa);
+  --violet: #7659d6;
+  --info: #3864b5;
+  --ok: #208a70;
+  --warn: #a7661f;
+  --danger: #c24f64;
+  --shell: #1b2241;
+  --shell-ink: #f8f6ff;
+  --shell-muted: #b9bad9;
+  --shell-line: rgba(255,255,255,.1);
+  --shell-hover: #303454;
+  --mc-bg: #f6f4ff;
+  --mc-surface: #fffefd;
+  --mc-surface-hi: #faf7ff;
+  --mc-field: #f6f3fe;
+  --mc-stroke: #e8e1f3;
+  --mc-stroke-hi: #d7c8ed;
+  --mc-text: #20294a;
+  --mc-muted: #5c6682;
+  --mc-faint: #7b84a0;
+  --mc-purple: #7657d8;
+  --mc-mint: #34967d;
+  --mc-coral: #c46f7b;
+  --mc-yellow: #9f752d;
+  --studio-paper: #f6f4ff;
+  --studio-white: #fffefd;
+  --studio-ink: #20294a;
+  --studio-muted: #66718a;
+  --studio-hairline: #e7e2f3;
+  --studio-blue: #7454d8;
+  --studio-lime: #e6dcff;
+  --studio-orange: #ffd5c1;
+  --studio-mint: #bbebd8;
+  --dp-nebula: #f6f4ff;
+  --dp-panel: #fffefd;
+  --dp-raised: #f3effe;
+  --dp-electric: #7654d6;
+  --dp-cyan: #44988c;
+  --dp-lavender: #a393df;
+  --dp-line: #e8e1f3;
+  --dp-glass: linear-gradient(150deg, #fffefd, #fbf8ff);
+  --shadow-pop: 0 22px 66px rgba(72,54,129,.14),0 4px 12px rgba(72,54,129,.06);
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 24px;
+  color-scheme: light;
+  background: #f6f4ff;
+}
+#root .app-shell.dp-next[data-theme="dark"] {
+  --bg:#17182b;--surface:#272940;--surface-2:#31314b;--surface-3:#3c3a56;
+  --line:#46415f;--line-strong:#645b82;--ink:#f5f0ff;--ink-2:#cfc7e2;--ink-3:#a9a1c2;
+  --brand:#a993ff;--brand-strong:#bba8ff;--signal:#bcacf9;--signal-line:linear-gradient(90deg,#9884e4,#c4b6fe);
+  --shell:#181d35;--shell-hover:#34314e;
+  --mc-bg:#17182b;--mc-surface:#292841;--mc-surface-hi:#34314b;--mc-field:#302e46;--mc-stroke:#48415e;
+  --mc-text:#f6f1ff;--mc-muted:#c5bfd7;--mc-faint:#a49abf;
+  --studio-paper:#191a30;--studio-white:#292841;--studio-ink:#f5f0ff;--studio-muted:#c4bbd6;
+  --studio-hairline:#46415d;--studio-blue:#b2a1ff;--studio-lime:#b3a3f5;
+  --dp-nebula:#17182b;--dp-panel:#292841;--dp-raised:#34314b;--dp-electric:#b5a0ff;--dp-line:#494362;
+  background:#17182b;
+}
+
+/* Ambient light, paper-like surfaces and intentional whitespace. */
+#root .app-shell.dp-next .main-panel {
+  position:relative;min-height:100vh;
+  background:var(--bg);
+}
+#root .app-shell.dp-next .main-panel::before {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(ellipse 44% 28% at 78% 9%,rgba(222,210,255,.57),transparent 85%),
+    radial-gradient(ellipse 33% 28% at 0 42%,rgba(243,217,233,.45),transparent 88%),
+    radial-gradient(ellipse 39% 22% at 75% 88%,rgba(213,220,255,.34),transparent 86%);
+  opacity:1;
+}
+#root .app-shell.dp-next[data-theme="dark"] .main-panel::before {
+  background:radial-gradient(ellipse 48% 30% at 82% 12%,rgba(105,81,154,.21),transparent 82%),radial-gradient(ellipse 30% 28% at 5% 84%,rgba(94,80,142,.2),transparent 80%);
+}
+#root .app-shell.dp-next .main-content {
+  position:relative;z-index:1;
+  max-width:1880px;
+  padding:clamp(22px,3vw,40px) clamp(16px,3vw,44px) 72px;
+}
+#root .app-shell.dp-next .topbar {
+  background:rgba(250,248,255,.87);
+  border-bottom:1px solid rgba(218,208,241,.8);
+  backdrop-filter:blur(18px) saturate(140%);
+  -webkit-backdrop-filter:blur(18px) saturate(140%);
+  box-shadow:0 5px 22px rgba(74,64,129,.045);
+}
+#root .app-shell.dp-next[data-theme="dark"] .topbar {background:rgba(34,32,55,.92);border-bottom-color:#514762}
+#root .app-shell.dp-next .top-left b {color:var(--ink)}
+#root .app-shell.dp-next .mc-command-trigger,
+#root .app-shell.dp-next .studio-top-action {
+  color:var(--ink);background:rgba(255,255,255,.8);border:1px solid var(--line-strong);
+  border-radius:14px;box-shadow:0 5px 16px rgba(73,53,125,.045);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+#root .app-shell.dp-next .mc-command-trigger:hover,
+#root .app-shell.dp-next .studio-top-action:hover {transform:translateY(-1px);border-color:#a998e5;box-shadow:0 8px 22px rgba(100,77,167,.11)}
+#root .app-shell.dp-next[data-theme="dark"] :is(.mc-command-trigger,.studio-top-action){background:rgba(58,54,83,.86);color:var(--ink)}
+#root .app-shell.dp-next .avatar {background:linear-gradient(145deg,#967fe7,#7552c8);color:white;box-shadow:0 5px 15px rgba(102,69,175,.2)}
+#root .app-shell.dp-next .top-right .username {font-size:12px;color:var(--ink-2);border:0;background:transparent;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Navy sidebar with gentle sunset at the bottom, not sci-fi glowing lines. */
+#root .app-shell.dp-next .sidebar.dp-side {
+  --dp-bg:#1b2241;--dp-text:#f4f3ff;--dp-muted:#b6bbd8;
+  --dp-divider:rgba(236,230,255,.11);--dp-hover:#303455;--dp-active:#6f54cb;--dp-accent:#dbcbff;
+  background:linear-gradient(174deg,#1b2443 0%,#202443 46%,#282044 100%);
+  border-right:1px solid rgba(226,205,255,.12);isolation:isolate;
+}
+#root .app-shell.dp-next .sidebar.dp-side::before {
+  content:"";position:absolute;bottom:70px;left:0;right:0;height:245px;pointer-events:none;
+  background:url('./assets/sidebar-horizon.svg') center bottom / cover no-repeat;
+  opacity:.68;z-index:-1;
+}
+#root .app-shell.dp-next .dp-side-brand {border-bottom:1px solid rgba(255,255,255,.12)}
+#root .app-shell.dp-next .dp-side-logo {background:linear-gradient(150deg,#a3dce2 0%,#a9a0f5 85%);color:#273050;box-shadow:0 6px 18px rgba(28,28,66,.19);transform:none;border-radius:13px}
+#root .app-shell.dp-next .dp-side-wordmark b{color:#c2b0ff}
+#root .app-shell.dp-next .dp-side-wordmark small{color:#acb2d0;letter-spacing:.06em}
+#root .app-shell.dp-next .dp-side-project {background:rgba(250,248,255,.065);border:1px solid rgba(232,221,255,.19);border-radius:14px;color:#f6f3ff}
+#root .app-shell.dp-next .dp-side-project:hover{border-color:#9a84d8;background:#ffffff16}
+#root .app-shell.dp-next .dp-side-project>svg:first-child{color:#d9c4ff}
+#root .app-shell.dp-next .dp-side-group-toggle{color:#b5b8d4}
+#root .app-shell.dp-next .dp-side-link{border-radius:12px;color:#c3c8e2}
+#root .app-shell.dp-next .dp-side-link:hover{color:#fff;background:rgba(218,201,255,.1)}
+#root .app-shell.dp-next .dp-side-link.active {
+  border:1px solid rgba(231,220,255,.34);background:linear-gradient(98deg,#7e61e3,#6248be);
+  color:#fff;box-shadow:0 9px 20px rgba(31,18,69,.18),inset 0 1px 0 #ffffff3b;
+}
+#root .app-shell.dp-next .dp-side-link.active>svg{color:#fff}
+#root .app-shell.dp-next .dp-side-count{border-radius:8px;color:#e8dfff;background:rgba(255,255,255,.12)}
+#root .app-shell.dp-next .dp-side-link.active .dp-side-count{color:#fff;background:#ffffff3e}
+#root .app-shell.dp-next .studio-sidebar-note{
+  margin:10px 15px 14px;padding:16px 14px;border-radius:16px;
+  background:rgba(29,32,63,.72);border:1px solid rgba(225,216,255,.2);
+  box-shadow:0 12px 25px rgba(20,14,48,.13);backdrop-filter:blur(8px);
+}
+#root .app-shell.dp-next .studio-sidebar-note strong{color:#fff;font-weight:600}
+#root .app-shell.dp-next .dp-side-footer {background:rgba(22,23,49,.75);backdrop-filter:blur(8px);border-top:1px solid rgba(228,214,255,.13)}
+#root .app-shell.dp-next .dp-side-ai{background:linear-gradient(110deg,#b8c6ff,#d9b9ec);color:#242746;border:0;border-radius:13px;box-shadow:0 5px 14px rgba(32,23,75,.15)}
+#root .app-shell.dp-next .dp-side-ai svg:first-child{color:#6941b9}
+#root .app-shell.dp-next .dp-side-ai:hover{background:linear-gradient(110deg,#d0dafa,#e7cffa)}
+
+/* Header is a warm, compositional scene; it stays plain on small screens. */
+#root .app-shell.dp-next .page-heading {
+  position:relative;isolation:isolate;min-height:152px;
+  padding:28px clamp(20px,3vw,36px);
+  border:1px solid rgba(227,216,244,.8);border-radius:26px;
+  align-items:center;
+  background:
+    radial-gradient(ellipse at 62% 90%,rgba(255,213,201,.55),transparent 48%),
+    radial-gradient(ellipse at 86% 10%,rgba(180,170,245,.41),transparent 47%),
+    linear-gradient(110deg,#faf7ff,#eee9ff 75%,#f8eaf7);
+  box-shadow:0 10px 38px rgba(82,67,140,.045);
+  overflow:hidden;margin-bottom:20px;
+}
+#root .app-shell.dp-next .page-heading > * {position:relative;z-index:1}
+#root .app-shell.dp-next .page-heading h1{font-size:clamp(26px,2.6vw,38px);font-weight:760;color:#24284a;letter-spacing:-.045em}
+#root .app-shell.dp-next .page-heading p{color:#57617b;max-width:540px;line-height:1.7}
+#root .app-shell.dp-next .page-heading .eyebrow{color:#845dcc;font-size:11px;font-weight:760;letter-spacing:.12em;text-transform:uppercase}
+#root .app-shell.dp-next .page-heading .eyebrow::first-letter {text-transform:uppercase}
+#root .app-shell.dp-next .view-requirements .page-heading {
+  padding-right:clamp(220px,22vw,285px);
+  background-image:url('./assets/requirements-illustration.svg'),radial-gradient(ellipse at 65% 95%,rgba(255,214,197,.65),transparent 46%),linear-gradient(108deg,#faf7ff 4%,#f4efff 62%,#eee4fa);
+  background-position:right 20px center,center,center;
+  background-size:225px auto,cover,cover;
+  background-repeat:no-repeat;
+}
+#root .app-shell.dp-next[data-theme="dark"] .page-heading {
+  background:linear-gradient(115deg,#35304c,#413956);border-color:#5e5472;
+}
+#root .app-shell.dp-next[data-theme="dark"] .page-heading h1{color:#f7efff}
+#root .app-shell.dp-next[data-theme="dark"] .page-heading p{color:#d1c9e3}
+#root .app-shell.dp-next[data-theme="dark"] .view-requirements .page-heading{background-image:url('./assets/requirements-illustration.svg'),linear-gradient(112deg,#34304d,#49405c)}
+
+/* Cards/tables/forms: defined borders, soft depth, readable neutral ink. */
+#root .app-shell.dp-next :is(.panel,.eng-panel,.eng-card,.eng-metric,.kanban-col,.stat-card,.story-panel,.sprint-card,.chat-panel,.document-item,.studio-insight-card,.studio-requirements-card){
+  border:1px solid var(--line);border-radius:22px;
+  background:var(--surface);
+  box-shadow:0 10px 35px rgba(63,49,105,.065);
+}
+#root .app-shell.dp-next .panel{padding:24px}
+#root .app-shell.dp-next .view-requirements .panel{padding:24px 22px}
+#root .app-shell.dp-next .panel-header h3{color:var(--ink)}
+#root .app-shell.dp-next .btn.primary,
+#root .app-shell.dp-next .ap-btn.primary,
+#root .app-shell.dp-next .mc-primary{
+  background:linear-gradient(115deg,#7e5ce0,#6546c5);border:1px solid rgba(92,67,192,.2);
+  color:#fff;box-shadow:0 8px 18px rgba(105,70,202,.16);border-radius:12px;
+}
+#root .app-shell.dp-next .btn.primary:hover:not(:disabled),
+#root .app-shell.dp-next .ap-btn.primary:hover:not(:disabled),
+#root .app-shell.dp-next .mc-primary:hover:not(:disabled){background:linear-gradient(115deg,#8968e6,#704dd1);color:#fff;box-shadow:0 12px 25px rgba(111,74,198,.22)}
+#root .app-shell.dp-next .btn.secondary,
+#root .app-shell.dp-next .btn.light {background:var(--surface);border:1px solid var(--line-strong);color:var(--ink)}
+#root .app-shell.dp-next :is(.searchbox,.field input,.field textarea,.field select) {
+  border-color:var(--line);background:var(--surface-2);border-radius:13px;
+}
+#root .app-shell.dp-next .searchbox:focus-within {border-color:#9d84eb;box-shadow:0 0 0 3px rgba(132,102,219,.13)}
+#root .app-shell.dp-next .view-requirements .toolbar{margin-bottom:20px}
+#root .app-shell.dp-next .view-requirements .searchbox{min-width:min(310px,100%)}
+#root .app-shell.dp-next .view-requirements .table-wrap{border-radius:14px;overflow-x:auto}
+#root .app-shell.dp-next .view-requirements table thead{background:#f7f4fd}
+#root .app-shell.dp-next .view-requirements table th{color:#75718f;font-weight:680;border-bottom-color:#eae4f6;padding:15px 17px}
+#root .app-shell.dp-next .view-requirements table td{padding:17px;color:var(--ink-2);border-bottom-color:#f0edf6}
+#root .app-shell.dp-next .view-requirements table td b{color:var(--ink)}
+#root .app-shell.dp-next .view-requirements table tr.clickable:hover td{background:#f4efff}
+#root .app-shell.dp-next .view-requirements table tr.clickable:first-child td{background:rgba(231,220,255,.31)}
+#root .app-shell.dp-next[data-theme="dark"] .view-requirements table :is(thead,tr.clickable:first-child td){background:#36314e}
+#root .app-shell.dp-next[data-theme="dark"] .view-requirements table tr.clickable:hover td{background:#42395e}
+#root .app-shell.dp-next .priority,
+#root .app-shell.dp-next .status{border-radius:9px;font-size:11px;font-weight:650;padding:5px 10px}
+#root .app-shell.dp-next .status{background:#e7efff;color:#315caa}
+#root .app-shell.dp-next .status i{background:currentColor}
+#root .app-shell.dp-next .priority.priority-high,
+#root .app-shell.dp-next .priority.priority-critical{background:#ffebed;color:#b94c62}
+#root .app-shell.dp-next .priority.priority-medium{background:#fff0df;color:#96601e}
+#root .app-shell.dp-next .status.status-completed,
+#root .app-shell.dp-next .status.status-done{background:#e0f5eb;color:#1f876b}
+#root .app-shell.dp-next[data-theme="dark"] .status{background:#373f60;color:#cedbff}
+
+/* Requirement drawer: polished surface and scroll that reaches the final result. */
+#root .app-shell.dp-next .requirement-drawer-backdrop {
+  background:rgba(30,31,61,.30);backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);z-index:110;
+}
+#root .app-shell.dp-next .requirement-detail-drawer {
+  width:min(620px,100vw);height:100vh;height:100dvh;
+  background:var(--surface);border:1px solid var(--line);border-right:0;
+  border-radius:26px 0 0 26px;box-shadow:-18px 0 68px rgba(43,34,91,.16);
+  padding:28px 30px max(34px,env(safe-area-inset-bottom));
+  overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .drawer-header {
+  background:var(--surface);padding:8px 2px 12px;border-bottom:1px solid var(--line);margin-bottom:24px;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .drawer-header .eyebrow {
+  background:#ede6ff;color:#6950b7;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:680;
+}
+#root .app-shell.dp-next .requirement-detail-drawer h2{color:var(--ink);font-size:clamp(24px,2.2vw,29px);font-weight:750;letter-spacing:-.035em;margin:0 0 16px}
+#root .app-shell.dp-next .requirement-detail-drawer .description-text{color:var(--ink-2);background:var(--surface-2);border-radius:12px;padding:14px;line-height:1.7}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section {
+  background:linear-gradient(154deg,#faf7ff,#f0eafd 100%);border:1px solid #e3d9f8;
+  border-radius:18px;padding:22px 20px;box-shadow:0 10px 26px rgba(113,87,190,.055);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section::before {height:0}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section h3{color:#2d2b57}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section h3 svg{color:#7952d4}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section>p{color:#676382}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section .btn{min-height:44px;margin:5px 0}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section .btn.secondary{background:rgba(255,255,255,.72);border-color:#ddd2f2}
+#root .app-shell.dp-next .requirement-detail-drawer .analysis-result {
+  border:1px solid #e4ddf4;border-radius:15px;background:rgba(255,255,255,.93);
+  padding:19px;color:#404866;box-shadow:0 6px 16px rgba(88,72,145,.04);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .analysis-result strong{color:#313051}
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .ai-section{background:linear-gradient(160deg,#3c3355,#332c4a);border-color:#665781}
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .ai-section :is(h3,p){color:#f1ebff}
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .analysis-result{background:#28263e;color:#e5ddf4;border-color:#615477}
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .analysis-result strong{color:#fff}
+
+/* Dashboard: retain data visualizations, swap out aggressively dark sci-fi. */
+#root .app-shell.dp-next .mc-hero {
+  background:radial-gradient(ellipse at 78% 10%,rgba(193,173,252,.5),transparent 58%),linear-gradient(115deg,#fffafc,#eee8ff);
+  border:1px solid #e7dcf5;box-shadow:0 18px 50px rgba(83,62,140,.08);color:#20294a;
+}
+#root .app-shell.dp-next .mc-hero h1{color:#222849}
+#root .app-shell.dp-next .mc-hero::after{opacity:.08}
+#root .app-shell.dp-next .mc-hero-right{background:rgba(255,255,255,.63);border:1px solid #ddd1ee;box-shadow:0 14px 30px rgba(90,69,153,.08)}
+#root .app-shell.dp-next .mc-panel,
+#root .app-shell.dp-next .mc-metric,
+#root .app-shell.dp-next .mc-ai-card,
+#root .app-shell.dp-next .mc-research-rail{background:var(--surface);border-color:var(--line);box-shadow:0 10px 34px rgba(70,58,120,.06)}
+#root .app-shell.dp-next .studio-hero {background:linear-gradient(126deg,#f8f3ff,#eadffc);color:#23284b;border-radius:24px}
+#root .app-shell.dp-next .studio-hero h1{color:#22284a}
+#root .app-shell.dp-next .studio-hero h1 em{color:#7250c7}
+#root .app-shell.dp-next .studio-insight-card{color:var(--ink)}
+#root .app-shell.dp-next[data-theme="dark"] :is(.mc-hero,.studio-hero){background:linear-gradient(120deg,#312d4a,#494061);color:#f4efff}
+#root .app-shell.dp-next[data-theme="dark"] :is(.mc-hero h1,.studio-hero h1){color:#f4efff}
+#root .app-shell.dp-next[data-theme="dark"] .studio-hero h1 em{color:#cebafa}
+#root .app-shell.dp-next[data-theme="dark"] .mc-hero-right{background:#38324f;border-color:#665c7b}
+
+/* Hover states are restrained; no rapid or oversized animations. */
+#root .app-shell.dp-next :is(.panel,.task-card,.document-item,.eng-card,.studio-insight-card){transition:border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+#root .app-shell.dp-next :is(.task-card,.document-item,.eng-card):hover{border-color:#c4b4ea;box-shadow:0 14px 30px rgba(68,55,122,.10)}
+#root .app-shell.dp-next .saving-indicator {background:var(--surface);border-radius:14px;border-color:var(--line);color:var(--ink)}
+
+@media(max-width:1100px){
+ #root .app-shell.dp-next .view-requirements .page-heading{padding-right:225px;background-size:180px auto}
+ #root .app-shell.dp-next .main-content{padding:20px 20px 60px}
+}
+@media(max-width:760px){
+ #root .app-shell.dp-next .view-requirements .page-heading{padding:24px 20px;background-image:linear-gradient(110deg,#faf7ff,#eee7ff)}
+ #root .app-shell.dp-next .page-heading{min-height:unset;padding:24px 20px;border-radius:20px}
+ #root .app-shell.dp-next .page-heading h1{font-size:27px}
+ #root .app-shell.dp-next .view-requirements .panel{padding:14px}
+ #root .app-shell.dp-next .requirement-detail-drawer{width:100vw;border-radius:0;padding:18px 16px max(25px,env(safe-area-inset-bottom))}
+ #root .app-shell.dp-next .requirement-detail-drawer .ai-section{padding:17px 14px}
+ #root .app-shell.dp-next .main-content{padding:14px 12px 40px}
+}
+@media(prefers-reduced-motion:reduce){
+ #root .app-shell.dp-next :is(.panel,.task-card,.document-item,.eng-card,.studio-top-action,.mc-command-trigger){transition:none!important}
+}
+
+/* =======================================================================
+   DEVPILOT | EDITORIAL WORKSPACE — 2026-11-19
+   Refinement requested: no galaxy / aurora / decorative AI aesthetic.
+   Neutral paper + deep pine + muted terracotta. Styling only.
+   Append to existing Pastel Horizon layer to keep mobile/drawer fixes.
+   ======================================================================= */
+
+/* 01 — Product color system: warm neutrals with one focused action color */
+#root .app-shell.dp-next[data-theme="light"] {
+  --bg: #f5f6f3;
+  --surface: #ffffff;
+  --surface-2: #f7f8f5;
+  --surface-3: #e9eee8;
+  --line: #e1e5df;
+  --line-strong: #cbd3cb;
+  --ink: #1f2b2a;
+  --ink-2: #52615d;
+  --ink-3: #73817b;
+  --brand: #276b57;
+  --brand-strong: #1d5142;
+  --brand-ink: #ffffff;
+  --signal: #377662;
+  --signal-line: #458775;
+  --violet: #526d69;
+  --info: #335c83;
+  --ok: #267154;
+  --warn: #95652f;
+  --danger: #b54e49;
+  --shell: #192d2b;
+  --shell-ink: #f5f7f2;
+  --shell-muted: #a9bdb4;
+  --shell-line: #324944;
+  --shell-hover: #2a403b;
+  --mc-bg: #f5f6f3;
+  --mc-surface: #fff;
+  --mc-surface-hi: #f8f9f6;
+  --mc-field: #f7f9f6;
+  --mc-stroke: #e2e7e0;
+  --mc-stroke-hi: #ced8ce;
+  --mc-text: #21312e;
+  --mc-muted: #5c6c66;
+  --mc-faint: #7c8a83;
+  --mc-purple: #286c57;
+  --mc-mint: #417d68;
+  --mc-coral: #a16f58;
+  --mc-yellow: #9b7a42;
+  --studio-paper: #f5f6f3;
+  --studio-white: #fff;
+  --studio-ink: #1f2b2a;
+  --studio-muted: #66746e;
+  --studio-hairline: #e1e5df;
+  --studio-blue: #286c57;
+  --studio-lime: #e2ece3;
+  --studio-orange: #edd8c4;
+  --studio-mint: #d3e8dd;
+  --dp-nebula: #f5f6f3;
+  --dp-panel: #fff;
+  --dp-raised: #f0f4ee;
+  --dp-electric: #286c57;
+  --dp-cyan: #377662;
+  --dp-lavender: #70877d;
+  --dp-line: #e1e6df;
+  --dp-glass: #ffffff;
+  --shadow-pop: 0 16px 36px rgba(29,52,41,.09);
+  color-scheme: light;
+  background: var(--bg);
+}
+#root .app-shell.dp-next[data-theme="dark"] {
+  --bg: #17221f;
+  --surface: #22302b;
+  --surface-2: #293b34;
+  --surface-3: #32473d;
+  --line: #3b5046;
+  --line-strong: #546a5e;
+  --ink: #eef2ed;
+  --ink-2: #ced8d0;
+  --ink-3: #9cab9f;
+  --brand: #86b9a0;
+  --brand-strong: #abd1b8;
+  --signal: #9cc2ad;
+  --signal-line: #86b9a0;
+  --violet: #a5c2ae;
+  --shell: #14221e;
+  --shell-hover: #2b4238;
+  --mc-bg: #17221f;
+  --mc-surface: #22302b;
+  --mc-surface-hi: #2a3e34;
+  --mc-field: #293b34;
+  --mc-stroke: #3a5045;
+  --mc-stroke-hi: #597365;
+  --mc-text: #edf3ec;
+  --mc-muted: #c4d0c5;
+  --mc-faint: #9dab9e;
+  --mc-purple: #9dcab0;
+  --mc-mint: #91bea5;
+  --studio-paper: #17221f;
+  --studio-white: #22302b;
+  --studio-ink: #eef3ed;
+  --studio-muted: #b4c4b8;
+  --studio-hairline: #3b5046;
+  --studio-blue: #96c3a8;
+  --studio-lime: #355342;
+  --dp-nebula: #17221f;
+  --dp-panel: #22302b;
+  --dp-raised: #2d4338;
+  --dp-electric: #a0ccb3;
+  --dp-cyan: #9ac6b0;
+  --dp-lavender: #b5cdb7;
+  --dp-line: #3b5046;
+  --dp-glass: #22302b;
+  color-scheme: dark;
+  background: var(--bg);
+}
+
+/* 02 — Remove galaxy motifs, orbits, sunset graphics and glowing ambient layers */
+#root .app-shell.dp-next .main-panel,
+#root .app-shell.dp-next .main-content {
+  background: var(--bg);
+}
+#root .app-shell.dp-next .main-panel::before,
+#root .app-shell.dp-next .sidebar.dp-side::before,
+#root .app-shell.dp-next .mc-hero-aura,
+#root .app-shell.dp-next .mc-hero::before,
+#root .app-shell.dp-next .mc-hero::after,
+#root .app-shell.dp-next .mc-hero-right::before,
+#root .app-shell.dp-next .page-heading::before,
+#root .app-shell.dp-next .page-heading::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+  filter: none !important;
+}
+#root .app-shell.dp-next .topbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+#root .app-shell.dp-next .top-left b { color:var(--ink); }
+#root .app-shell.dp-next :is(.mc-command-trigger,.studio-top-action) {
+  background:var(--surface);
+  color:var(--ink-2);
+  border:1px solid var(--line);
+  border-radius:10px;
+  box-shadow:none;
+  transform:none;
+}
+#root .app-shell.dp-next :is(.mc-command-trigger,.studio-top-action):hover {
+  background:var(--surface-2);
+  border-color:var(--line-strong);
+  transform:none;
+  box-shadow:none;
+}
+#root .app-shell.dp-next .avatar {
+  background:var(--brand);
+  color:var(--brand-ink);
+  border-radius:12px;
+  box-shadow:none;
+}
+
+/* 03 — Sidebar uses dark pine, selected item uses a simple vertical marker */
+#root .app-shell.dp-next .sidebar.dp-side {
+  --dp-bg:#192d2b;
+  --dp-text:#f1f5ef;
+  --dp-muted:#abbdaf;
+  --dp-divider:#314740;
+  --dp-hover:#2a433b;
+  --dp-active:#324e44;
+  --dp-accent:#a8d0b3;
+  background:#192d2b;
+  border-right:1px solid #334940;
+}
+#root .app-shell.dp-next .dp-side-brand { border-bottom-color: #334940; }
+#root .app-shell.dp-next .dp-side-logo {
+  background:#d8e9d8;
+  color:#1b4336;
+  border:1px solid #bcd4c1;
+  box-shadow:none;
+  transform:none;
+}
+#root .app-shell.dp-next .dp-side-wordmark b { color:#d2e7d3; }
+#root .app-shell.dp-next .dp-side-wordmark small { color:#a7bbae; }
+#root .app-shell.dp-next .dp-side-project {
+  color:#eef5ef;
+  background:#243b35;
+  border:1px solid #3e594f;
+  box-shadow:none;
+  border-radius:10px;
+}
+#root .app-shell.dp-next .dp-side-project:hover { background:#2c453e;border-color:#719484; }
+#root .app-shell.dp-next .dp-side-project>svg:first-child { color:#b8d9c1; }
+#root .app-shell.dp-next .dp-side-group-toggle { color:#b5c7bb; }
+#root .app-shell.dp-next .dp-side-link { color:#c8d5cb;border-radius:9px; }
+#root .app-shell.dp-next .dp-side-link:hover { color:#fff;background:#294239; }
+#root .app-shell.dp-next .dp-side-link.active {
+  background:#375549;
+  color:#f7faf4;
+  border:1px solid #466959;
+  box-shadow:inset 3px 0 0 #bbdcc2;
+}
+#root .app-shell.dp-next .dp-side-link.active>svg { color:#d5eccc; }
+#root .app-shell.dp-next .dp-side-count,
+#root .app-shell.dp-next .dp-side-link.active .dp-side-count {
+  background:#527164;
+  color:#fff;
+}
+#root .app-shell.dp-next .studio-sidebar-note {
+  background:#213a32;
+  border:1px solid #405c50;
+  border-radius:12px;
+  box-shadow:none;
+  backdrop-filter:none;
+}
+#root .app-shell.dp-next .studio-sidebar-note strong { color:#f6f8f3; }
+#root .app-shell.dp-next .dp-side-footer {
+  background:#152721;
+  border-top:1px solid #334a40;
+  backdrop-filter:none;
+}
+#root .app-shell.dp-next .dp-side-ai,
+#root .app-shell.dp-next .dp-side-ai:hover {
+  background:#d6e8db;
+  color:#1c4032;
+  border:1px solid #b8d4c2;
+  box-shadow:none;
+  border-radius:10px;
+}
+#root .app-shell.dp-next .dp-side-ai::before { content:none;display:none; }
+#root .app-shell.dp-next .dp-side-ai svg:first-child { color:#286c57; }
+
+/* 04 — Headings: editorial layout, no decorative hero/banner illustration */
+#root .app-shell.dp-next .page-heading,
+#root .app-shell.dp-next .view-requirements .page-heading {
+  min-height:135px;
+  padding:26px 30px;
+  background:var(--surface-2);
+  background-image:none;
+  border:1px solid var(--line);
+  border-left:4px solid var(--brand);
+  border-radius:14px;
+  box-shadow:none;
+  overflow:visible;
+}
+#root .app-shell.dp-next .page-heading h1 {
+  color:var(--ink);
+  font-weight:750;
+  font-size:clamp(26px,2.6vw,36px);
+  letter-spacing:-.04em;
+}
+#root .app-shell.dp-next .page-heading p { color:var(--ink-2);line-height:1.6; }
+#root .app-shell.dp-next .page-heading .eyebrow {
+  color:var(--brand);
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.09em;
+}
+#root .app-shell.dp-next[data-theme="dark"] .page-heading,
+#root .app-shell.dp-next[data-theme="dark"] .view-requirements .page-heading {
+  background:var(--surface-2);
+  border-color:var(--line);
+  border-left-color:var(--brand);
+}
+#root .app-shell.dp-next[data-theme="dark"] .page-heading h1 { color:var(--ink); }
+#root .app-shell.dp-next[data-theme="dark"] .page-heading p { color:var(--ink-2); }
+
+/* 05 — Tables / cards / controls: clear borders, subtle depth, fewer gradients */
+#root .app-shell.dp-next :is(.panel,.eng-panel,.eng-card,.eng-metric,.kanban-col,.stat-card,.story-panel,.sprint-card,.chat-panel,.document-item,.studio-insight-card,.studio-requirements-card) {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  box-shadow:0 2px 12px rgba(24,47,33,.035);
+}
+#root .app-shell.dp-next .panel { padding:22px; }
+#root .app-shell.dp-next .btn.primary,
+#root .app-shell.dp-next .ap-btn.primary,
+#root .app-shell.dp-next .mc-primary {
+  background:var(--brand);
+  color:var(--brand-ink);
+  border:1px solid transparent;
+  border-radius:9px;
+  box-shadow:none;
+}
+#root .app-shell.dp-next .btn.primary:hover:not(:disabled),
+#root .app-shell.dp-next .ap-btn.primary:hover:not(:disabled),
+#root .app-shell.dp-next .mc-primary:hover:not(:disabled) {
+  background:var(--brand-strong);
+  color:var(--brand-ink);
+  box-shadow:none;
+  transform:none;
+}
+#root .app-shell.dp-next[data-theme="dark"] :is(.btn.primary,.ap-btn.primary,.mc-primary) {
+  color:#143327;
+}
+#root .app-shell.dp-next :is(.btn.secondary,.btn.light) {
+  background:var(--surface);
+  border-color:var(--line-strong);
+  color:var(--ink);
+  box-shadow:none;
+}
+#root .app-shell.dp-next :is(.searchbox,.field input,.field textarea,.field select) {
+  background:var(--surface-2);
+  border-color:var(--line);
+  border-radius:9px;
+}
+#root .app-shell.dp-next .searchbox:focus-within {
+  border-color:var(--brand);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 12%,transparent);
+}
+#root .app-shell.dp-next .view-requirements table thead {
+  background:var(--surface-2);
+}
+#root .app-shell.dp-next .view-requirements table th {
+  color:var(--ink-2);
+  border-bottom:1px solid var(--line);
+}
+#root .app-shell.dp-next .view-requirements table td {
+  color:var(--ink-2);
+  border-bottom:1px solid var(--line);
+}
+#root .app-shell.dp-next .view-requirements table td b { color:var(--ink); }
+#root .app-shell.dp-next .view-requirements table tr.clickable:hover td {
+  background:var(--surface-2);
+}
+#root .app-shell.dp-next .view-requirements table tr.clickable:first-child td {
+  background:transparent;
+}
+#root .app-shell.dp-next :is(.priority,.status) {
+  border-radius:7px;
+  box-shadow:none;
+}
+#root .app-shell.dp-next .status { color:#376187;background:#e6eff6; }
+#root .app-shell.dp-next .status.status-completed,
+#root .app-shell.dp-next .status.status-done { color:#1d7657;background:#dff0e5; }
+#root .app-shell.dp-next .priority.priority-high,
+#root .app-shell.dp-next .priority.priority-critical { color:#a33f3e;background:#f9e7e4; }
+#root .app-shell.dp-next .priority.priority-medium { color:#8b6229;background:#f8eddb; }
+
+/* 06 — Drawer and AI assistant: business-focused tools rather than a glow card */
+#root .app-shell.dp-next .requirement-drawer-backdrop {
+  background:rgba(15,31,27,.36);
+  backdrop-filter:blur(2px);
+  -webkit-backdrop-filter:blur(2px);
+}
+#root .app-shell.dp-next .requirement-detail-drawer {
+  width:min(620px,100vw);
+  height:100vh;height:100dvh;
+  padding:26px 28px max(32px,env(safe-area-inset-bottom));
+  background:var(--surface);
+  border-left:1px solid var(--line);
+  border-radius:14px 0 0 14px;
+  box-shadow:-12px 0 42px rgba(10,29,21,.15);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .drawer-header {
+  background:var(--surface);
+  border-bottom:1px solid var(--line);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .drawer-header .eyebrow {
+  color:var(--brand);
+  background:var(--surface-3);
+  border-radius:5px;
+}
+#root .app-shell.dp-next .requirement-detail-drawer h2 { color:var(--ink); }
+#root .app-shell.dp-next .requirement-detail-drawer .description-text {
+  color:var(--ink-2);
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:9px;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section,
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .ai-section {
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:none;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section h3,
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .ai-section h3 {
+  color:var(--ink);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section h3 svg {
+  color:var(--brand);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section > p,
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .ai-section > p { color:var(--ink-2); }
+#root .app-shell.dp-next .requirement-detail-drawer .ai-section .btn.secondary {
+  background:var(--surface);
+  border-color:var(--line-strong);
+  color:var(--ink);
+}
+#root .app-shell.dp-next .requirement-detail-drawer .analysis-result,
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .analysis-result {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:10px;
+  color:var(--ink-2);
+  box-shadow:none;
+}
+#root .app-shell.dp-next .requirement-detail-drawer .analysis-result strong,
+#root .app-shell.dp-next[data-theme="dark"] .requirement-detail-drawer .analysis-result strong { color:var(--ink); }
+
+/* 07 — Dashboard: retain actual data & charts, remove ambient ornamentation */
+#root .app-shell.dp-next .mc-hero,
+#root .app-shell.dp-next[data-theme="dark"] .mc-hero,
+#root .app-shell.dp-next .studio-hero,
+#root .app-shell.dp-next[data-theme="dark"] .studio-hero {
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  border-radius:16px;
+  color:var(--ink);
+  box-shadow:none;
+}
+#root .app-shell.dp-next :is(.mc-hero h1,.studio-hero h1),
+#root .app-shell.dp-next[data-theme="dark"] :is(.mc-hero h1,.studio-hero h1) {
+  color:var(--ink);
+}
+#root .app-shell.dp-next .studio-hero h1 em,
+#root .app-shell.dp-next[data-theme="dark"] .studio-hero h1 em {
+  color:var(--brand);
+}
+#root .app-shell.dp-next .mc-hero-right,
+#root .app-shell.dp-next[data-theme="dark"] .mc-hero-right {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:12px;
+  box-shadow:none;
+}
+#root .app-shell.dp-next .mc-topology-core {
+  box-shadow:none;
+  border-color:var(--line-strong);
+}
+#root .app-shell.dp-next :is(.mc-panel,.mc-metric,.mc-ai-card,.mc-research-rail) {
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:14px;
+  box-shadow:0 2px 12px rgba(24,47,33,.035);
+}
+#root .app-shell.dp-next :is(.task-card,.document-item,.eng-card):hover {
+  border-color:var(--line-strong);
+  box-shadow:0 4px 16px rgba(24,47,33,.065);
+  transform:none;
+}
+#root .app-shell.dp-next .saving-indicator {
+  background:var(--surface);
+  color:var(--ink-2);
+  border-color:var(--line);
+}
+@media(max-width:760px){
+  #root .app-shell.dp-next .view-requirements .page-heading {
+    padding:22px 18px;
+    background-image:none;
+  }
+  #root .app-shell.dp-next .requirement-detail-drawer {
+    width:100vw;
+    padding:18px 16px max(24px,env(safe-area-inset-bottom));
+    border-radius:0;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #root .app-shell.dp-next .mc-hero-aura,
+  #root .app-shell.dp-next .mc-topology-core {
+    animation:none!important;
+  }
+}

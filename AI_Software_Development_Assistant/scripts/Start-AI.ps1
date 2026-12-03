@@ -23,7 +23,24 @@ if ($listener) {
 }
 Write-Host 'Starting DevPilot AI Service: http://127.0.0.1:8000' -ForegroundColor Cyan
 $selectedProvider = $env:AI_PROVIDER
-if ($selectedProvider -in @('gemini','google')) {
+if ($selectedProvider -eq 'ollama') {
+    Write-Host ('Local Ollama selected. Chat: ' + $env:OLLAMA_MODEL + '; Embedding: ' + $env:OLLAMA_EMBED_MODEL) -ForegroundColor Cyan
+    # Preflight: warn (do not stop) when Ollama is not running or a model has not been pulled.
+    try {
+        $tags = Invoke-RestMethod -Uri 'http://127.0.0.1:11434/api/tags' -TimeoutSec 3
+        $installed = @($tags.models | ForEach-Object { $_.name })
+        foreach ($m in @($env:OLLAMA_MODEL, $env:OLLAMA_EMBED_MODEL)) {
+            if ([string]::IsNullOrWhiteSpace($m)) { continue }
+            $found = ($installed -contains $m) -or (($m -notmatch ':') -and ($installed -contains ($m + ':latest')))
+            if (-not $found) {
+                Write-Host ('[!] Ollama chua co model ' + $m + '. Chay: ollama pull ' + $m) -ForegroundColor Yellow
+            }
+        }
+        Write-Host 'Ollama dang chay tai 127.0.0.1:11434.' -ForegroundColor Green
+    } catch {
+        Write-Host '[!] Khong ket noi duoc Ollama tai 127.0.0.1:11434. Mo ung dung Ollama (hoac chay: ollama serve) truoc khi dung chat/RAG.' -ForegroundColor Yellow
+    }
+} elseif ($selectedProvider -in @('gemini','google')) {
     Write-Host ('Gemini selected. Key configured: ' + [bool](-not [string]::IsNullOrWhiteSpace($env:GEMINI_API_KEY))) -ForegroundColor Cyan
 } else {
     Write-Host ('Legacy AI provider selected. Key configured: ' + [bool](-not [string]::IsNullOrWhiteSpace($env:AI_API_KEY))) -ForegroundColor Cyan

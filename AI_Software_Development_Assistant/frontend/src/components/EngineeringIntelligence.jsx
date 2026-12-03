@@ -53,6 +53,8 @@ export function ChangeImpactSimulator({projectId,data,api,notify,onApplied}){
  </div>;
 }
 
+/* the summary fields can be missing (empty project, older backend): never print NaN/undefined */
+const n=v=>{const x=Number(v);return Number.isFinite(x)?x:0};
 export function ReleaseTraceability({projectId,api,notify}){
  const [report,setReport]=useState(null);const [busy,setBusy]=useState(false);const [expanded,setExpanded]=useState(null);const [filter,setFilter]=useState('ALL');const [notes,setNotes]=useState({});
  const reload=useCallback(async()=>{try{setReport(await api(`/projects/${projectId}/traceability`))}catch(err){notify(err.message,'error')}},[api,projectId,notify]);
@@ -60,7 +62,7 @@ export function ReleaseTraceability({projectId,api,notify}){
  async function verify(id,status,oldNote){setBusy(true);try{await api(`/projects/${projectId}/criteria/${id}/verification`,{method:'PUT',body:JSON.stringify({status,notes:notes[id]??oldNote??''})});await reload();notify('Đã ghi nhận xác nhận kiểm thử thủ công.');}catch(err){notify(err.message,'error')}finally{setBusy(false)}}
  const items=(report?.requirements||[]).filter(r=>filter==='ALL'||(filter==='READY'?r.ready:!r.ready));
  return <div className="eng-root"><SectionHead icon={Network} label="REQUIREMENT-TO-RELEASE" title="AI Requirement Traceability" subtitle="Truy vết Requirement → Story → Criteria → Task → Sprint và kiểm tra điều kiện bàn giao dựa trên dữ liệu thật." action={<button className="btn primary" onClick={reload}><RefreshCw size={16}/> Làm mới</button>}/>
-  <div className="eng-metrics"><Metric label="Requirement" value={report?.total??'—'}/><Metric label="Đủ điều kiện theo quy tắc" value={report?.ready??'—'}/><Metric label="Chưa đủ điều kiện" value={report?report.total-report.ready:'—'}/><Metric label="AC đã xác nhận đạt" value={report?`${report.criteriaPassed}/${report.criteriaTotal}`:'—'}/></div>
+  <div className="eng-metrics"><Metric label="Requirement" value={report?n(report.total):'—'}/><Metric label="Đủ điều kiện theo quy tắc" value={report?n(report.ready):'—'}/><Metric label="Chưa đủ điều kiện" value={report?Math.max(0,n(report.total)-n(report.ready)):'—'}/><Metric label="AC đã xác nhận đạt" value={report?`${n(report.criteriaPassed)}/${n(report.criteriaTotal)}`:'—'}/></div>
   {report?.notice&&<Banner>{report.notice}</Banner>}
   <section className="eng-panel"><div className="eng-panel-title"><div><h3>Bản đồ truy vết yêu cầu</h3><p>Mở từng yêu cầu để xem liên kết và cập nhật trạng thái kiểm thử thủ công.</p></div><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="ALL">Tất cả</option><option value="READY">Đủ điều kiện</option><option value="NOT_READY">Chưa đủ điều kiện</option></select></div>
   {!report?<Placeholder>Đang tải dữ liệu truy vết...</Placeholder>:!items.length?<Placeholder>Không có Requirement phù hợp.</Placeholder>:<div className="eng-cards">{items.map(r=><article className="eng-card" key={r.id}><button className="eng-req-head" onClick={()=>setExpanded(x=>x===r.id?null:r.id)} aria-expanded={expanded===r.id}><span><b>REQ-{r.id} · {r.title}</b><small>{r.stories.length} Story · {r.criteriaPassed}/{r.criteriaTotal} AC đạt · {r.tasksDone}/{r.tasksTotal} Task xong</small></span><span className={'eng-chip '+(r.ready?'success':'danger')}>{r.ready?'Đủ điều kiện':'Chưa đủ'}</span><ArrowRight size={18} className={expanded===r.id?'eng-rotate':''}/></button>

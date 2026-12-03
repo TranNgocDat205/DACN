@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" fill="none" role="img" aria-labelledby="t d">
+<title id="t">Minh họa DevPilot quản lý dự án</title><desc id="d">Cửa sổ ứng dụng tối giản cùng lá cây và những tờ giấy ghi chú, trên nền kem ấm.</desc>
+<defs>
+ <linearGradient id="paper" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFFEFA"/><stop offset="1" stop-color="#EFEFE5"/></linearGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4D7969"/><stop offset="1" stop-color="#234B42"/></linearGradient>
+ <linearGradient id="tint" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#F1E7D2"/><stop offset="1" stop-color="#E2E6D5"/></linearGradient>
+ <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="17" stdDeviation="19" flood-color="#233E35" flood-opacity=".17"/></filter>
+</defs>
+<!-- delicate winding contour lines -->
+<g stroke="#C5BDA8" stroke-opacity=".5" stroke-width="1.3">
+ <path d="M27 124C87 92 145 73 211 106c54 27 88 21 123-7"/>
+ <path d="M8 151c68-40 135-60 211-23 57 27 90 22 127-5"/>
+ <path d="M0 174c76-43 147-69 233-26 58 30 90 24 126-3"/>
+ <path d="M621 68c54 10 86 39 111 32 30-8 53-33 93-22"/>
+ <path d="M600 48c65 15 94 40 125 34 35-7 56-37 100-29"/>
+</g>
+<!-- layered stationery -->
+<rect x="173" y="134" width="438" height="292" rx="22" transform="rotate(-9 173 134)" fill="#EFE6D3" stroke="#D7C9B0" stroke-width="2"/>
+<rect x="154" y="137" width="458" height="295" rx="19" transform="rotate(6 154 137)" fill="#F5F2E6" stroke="#DADCCB" stroke-width="2"/>
+<!-- dashboard frame -->
+<g filter="url(#drop)">
+ <rect x="167" y="112" width="485" height="301" rx="20" fill="url(#paper)" stroke="#D9DED4" stroke-width="2"/>
+ <path d="M167 132q0-20 20-20h445q20 0 20 20v24H167z" fill="url(#green)"/>
+ <circle cx="189" cy="135" r="5" fill="#F2CEAE"/><circle cx="207" cy="135" r="5" fill="#D8DDC2"/><circle cx="225" cy="135" r="5" fill="#B7D9BE"/>
+ <text x="271" y="139" font-family="system-ui, sans-serif" font-size="12" fill="#F5F6EF" font-weight="650">DevPilot / Workspace</text>
+ <rect x="184" y="171" width="114" height="219" rx="9" fill="#EEF1E9"/>
+ <rect x="194" y="183" width="93" height="30" rx="7" fill="#D3E0D0"/>
+ <circle cx="205" cy="198" r="5" fill="#568976"/><rect x="219" y="193" width="48" height="9" rx="4" fill="#648D79"/>
+ <g fill="#BCC9BB"><rect x="199" y="231" width="12" height="12" rx="3"/><rect x="219" y="232" width="56" height="9" rx="4"/><rect x="199" y="262" width="12" height="12" rx="3"/><rect x="219" y="263" width="42" height="9" rx="4"/><rect x="199" y="293" width="12" height="12" rx="3"/><rect x="219" y="294" width="54" height="9" rx="4"/></g>
+ <rect x="317" y="178" width="144" height="13" rx="6" fill="#71867E"/>
+ <rect x="317" y="200" width="226" height="8" rx="4" fill="#D7DDD4"/>
+ <rect x="317" y="224" width="312" height="38" rx="9" fill="#F2F4EF" stroke="#E1E7DC"/>
+ <rect x="330" y="235" width="13" height="13" rx="3" fill="#5B9075"/><path d="m334 241 3 3 5-7" stroke="white" stroke-width="1.5" stroke-linecap="round"/><rect x="356" y="237" width="113" height="9" rx="4" fill="#A9BFAF"/><rect x="554" y="235" width="62" height="13" rx="6" fill="#D8E5D4"/>
+ <rect x="317" y="271" width="312" height="38" rx="9" fill="#FFF" stroke="#E1E7DC"/>
+ <rect x="330" y="282" width="13" height="13" rx="3" fill="#5B9075"/><path d="m334 288 3 3 5-7" stroke="white" stroke-width="1.5" stroke-linecap="round"/><rect x="356" y="285" width="140" height="9" rx="4" fill="#BDCABE"/><rect x="554" y="282" width="62" height="13" rx="6" fill="#DCE6EE"/>
+ <rect x="317" y="318" width="312" height="38" rx="9" fill="#F2F4EF" stroke="#E1E7DC"/>
+ <rect x="330" y="329" width="13" height="13" rx="3" fill="#C5D2C5"/><rect x="356" y="332" width="93" height="9" rx="4" fill="#BDCABE"/><rect x="554" y="329" width="62" height="13" rx="6" fill="#F2E1CD"/>
+ <rect x="317" y="370" width="174" height="7" rx="3" fill="#D3DDD1"/>
+</g>
+<!-- hand-drawn plants on left -->
+<g stroke="#55775F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+ <path d="M140 448C118 376 128 310 94 257M140 448c5-62 35-116 45-174M140 448c-31-35-58-57-88-72"/>
+ <path d="M104 296c-45 6-52-20-55-42 34-2 58 11 55 42Z" fill="#B7C6A8"/>
+ <path d="M124 356c-48-8-59-37-57-56 41 3 62 26 57 56Z" fill="#CED3AC"/>
+ <path d="M159 342c5-42 27-62 51-70 5 34-15 61-51 70Z" fill="#90AC91"/>
+ <path d="M170 392c22-31 45-39 68-38-12 31-36 43-68 38Z" fill="#B9CBA6"/>
+ <path d="M85 401c-26 4-46-7-56-24 23-14 47-4 56 24Z" fill="#95B09B"/>
+</g>
+<!-- calm paper badge -->
+<g filter="url(#drop)"><rect x="527" y="365" width="236" height="80" rx="17" fill="url(#tint)" stroke="#F6F2E5"/><circle cx="562" cy="405" r="19" fill="#D3E3D5"/><path d="m553 405 6 6 13-15" stroke="#34765A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="592" y="397" font-family="system-ui, sans-serif" font-weight="700" font-size="14" fill="#244639">Mọi thứ rõ ràng</text><text x="592" y="417" font-family="system-ui, sans-serif" font-size="12" fill="#557467">Từ yêu cầu đến bàn giao</text></g>
+<!-- tiny tactile marks -->
+<g fill="#93A98F" opacity=".52"><circle cx="686" cy="254" r="2"/><circle cx="703" cy="254" r="2"/><circle cx="720" cy="254" r="2"/><circle cx="737" cy="254" r="2"/><circle cx="686" cy="271" r="2"/><circle cx="703" cy="271" r="2"/><circle cx="720" cy="271" r="2"/><circle cx="737" cy="271" r="2"/></g>
+</svg>

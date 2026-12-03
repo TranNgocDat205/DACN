@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" role="img" aria-label="Minh họa sổ ghi chú và những chiếc lá">
+ <defs>
+  <linearGradient id="sheet" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#fffdfd"/><stop offset="1" stop-color="#faf4ff"/></linearGradient>
+  <linearGradient id="leaf" x1="0" x2="1"><stop stop-color="#9a83da"/><stop offset="1" stop-color="#6d58af"/></linearGradient>
+  <filter id="shadow" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#7b69b9" flood-opacity=".18"/></filter>
+ </defs>
+ <ellipse cx="175" cy="194" rx="105" ry="11" fill="#9485d6" opacity=".12"/>
+ <path d="M44 185c20-28 13-56 33-80m-23 65c-22-9-31-25-33-45 23-1 39 15 33 45Zm15-27c-3-25 11-40 28-47 9 25-7 43-28 47Zm-6-28C30 116 29 95 33 82c23 8 31 26 30 43Z" fill="#8f82cf" opacity=".78" stroke="#7463b4" stroke-width="2.2" stroke-linecap="round"/>
+ <path d="M266 194c-15-26-16-49-9-73m11 45c15-17 34-20 49-16-10 24-24 30-49 16Zm-11-23c-19-15-24-34-18-52 25 10 29 28 18 52Zm7-30c13-19 31-24 45-22-3 25-24 34-45 22Z" fill="url(#leaf)" opacity=".83" stroke="#7666ba" stroke-width="2" stroke-linejoin="round"/>
+ <g transform="rotate(8 156 103)" filter="url(#shadow)">
+  <rect x="86" y="30" width="157" height="151" rx="19" fill="url(#sheet)" stroke="#dfd3f5" stroke-width="3"/>
+  <rect x="117" y="17" width="96" height="29" rx="12" fill="#ede5fc" stroke="#c5b4f0" stroke-width="3"/>
+  <rect x="132" y="25" width="65" height="12" rx="6" fill="#cbbafa"/>
+  <rect x="112" y="62" width="23" height="23" rx="7" fill="#e5dcfa"/>
+  <path d="m118 73 5 5 9-11" fill="none" stroke="#8163cc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="144" y="66" width="68" height="6" rx="3" fill="#a58ed9" opacity=".68"/>
+  <rect x="144" y="77" width="50" height="5" rx="2.5" fill="#dbd2ed"/>
+  <rect x="112" y="99" width="23" height="23" rx="7" fill="#e5dcfa"/>
+  <path d="m118 110 5 5 9-11" fill="none" stroke="#8163cc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="144" y="104" width="70" height="6" rx="3" fill="#a58ed9" opacity=".68"/>
+  <rect x="144" y="115" width="56" height="5" rx="2.5" fill="#dbd2ed"/>
+  <rect x="112" y="136" width="23" height="23" rx="7" fill="#e5dcfa"/>
+  <path d="m118 147 5 5 9-11" fill="none" stroke="#8163cc" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="144" y="141" width="68" height="6" rx="3" fill="#a58ed9" opacity=".68"/>
+  <rect x="144" y="152" width="42" height="5" rx="2.5" fill="#dbd2ed"/>
+ </g>
+ <g transform="rotate(27 241 161)"><rect x="236" y="116" width="14" height="79" rx="6" fill="#f0ac79"/><rect x="236" y="122" width="14" height="62" fill="#f8cb95"/><path d="M236 184h14l-7 18Z" fill="#ddad85"/><path d="M239 195h8l-4 7Z" fill="#564b79"/><path d="M236 121q7-15 14 0" fill="#bd91d0"/></g>
+ <circle cx="61" cy="49" r="6" fill="#ffd4b8"/><path d="M267 46v10m-5-5h10" stroke="#9974d9" stroke-width="3" stroke-linecap="round"/>
+</svg>

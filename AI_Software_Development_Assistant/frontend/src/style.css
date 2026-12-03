@@ -507,6 +507,101 @@ tr.clickable:hover td { background: var(--surface-2); }
 .description-text { margin-bottom: 18px; font-size: 14px; line-height: 1.8; color: var(--ink-2); white-space: pre-wrap; }
 .drawer-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; }
 
+/* Requirement drawer fixes: full viewport, independent scroll and stacking.
+   Kept inside .app-shell through a React portal so theme variables still work. */
+#root .app-shell .requirement-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 110;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+}
+#root .app-shell .requirement-detail-drawer {
+  flex: 0 0 auto;
+  width: min(620px, 100vw);
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+#root .app-shell .requirement-detail-drawer .drawer-header {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 0;
+  background: var(--surface);
+}
+#root .app-shell .requirement-detail-drawer .analysis-result,
+#root .app-shell .requirement-detail-drawer .description-text {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  #root .app-shell .requirement-detail-drawer {
+    width: 100vw;
+    padding: 20px 16px max(28px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .app-shell .requirement-detail-drawer,
+  #root .app-shell .requirement-drawer-backdrop { animation: none; }
+}
+
+/* Requirement drawer fixes: full viewport, independent scroll and stacking.
+   Kept inside .app-shell through a React portal so theme variables still work. */
+#root .app-shell .requirement-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 110;
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+}
+#root .app-shell .requirement-detail-drawer {
+  flex: 0 0 auto;
+  width: min(620px, 100vw);
+  max-width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-bottom: max(32px, env(safe-area-inset-bottom));
+}
+#root .app-shell .requirement-detail-drawer .analysis-result,
+#root .app-shell .requirement-detail-drawer .description-text {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  #root .app-shell .requirement-detail-drawer {
+    width: 100vw;
+    padding: 20px 16px max(28px, env(safe-area-inset-bottom));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #root .app-shell .requirement-detail-drawer,
+  #root .app-shell .requirement-drawer-backdrop { animation: none; }
+}
+
 /* Vùng AI trong ngăn chi tiết */
 .ai-section { position: relative; overflow: hidden; padding: 20px 18px 18px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-lg); }
 .ai-section::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 2px; background: var(--signal-line); }

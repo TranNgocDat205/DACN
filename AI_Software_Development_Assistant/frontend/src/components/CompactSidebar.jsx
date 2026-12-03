@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Layers, FolderKanban, Plus, Shield, ChevronDown,
   Sparkles, PanelLeftClose, PanelLeftOpen, LogOut, X, ArrowRight
@@ -15,6 +15,20 @@ export default function CompactSidebar({
   const [workspaceOpen, setWorkspaceOpen] = useState(() => !isAdmin || !page.startsWith('admin-'));
 
   const compact = collapsed && !mobileOpen;
+  const navRef = useRef(null);
+  const [liquid, setLiquid] = useState(null);
+  const measure = useCallback(() => {
+    const nav = navRef.current; if (!nav) return;
+    const a = nav.querySelector('.dp-side-link.active');
+    setLiquid(a ? { y: a.offsetTop, x: a.offsetLeft, w: a.offsetWidth, h: a.offsetHeight } : null);
+  }, []);
+  useEffect(() => {
+    measure();
+    const t1 = setTimeout(measure, 120); const t2 = setTimeout(measure, 520);
+    const nav = navRef.current; let ro;
+    if (nav && 'ResizeObserver' in window) { ro = new ResizeObserver(measure); ro.observe(nav); }
+    return () => { clearTimeout(t1); clearTimeout(t2); ro && ro.disconnect(); };
+  }, [page, workspaceOpen, adminOpen, compact, mobileOpen, measure]);
 
   useEffect(() => {
     const isAdminPage = isAdmin && page.startsWith('admin-');
@@ -87,7 +101,8 @@ export default function CompactSidebar({
             {!compact && <><span title={projectName || 'Tạo dự án mới'}>{projectName || 'Tạo dự án mới'}</span><Plus size={15} aria-hidden="true" /></>}
           </button>
         </div>
-        <nav className="dp-side-nav" aria-label="Các phân hệ">
+        <nav className="dp-side-nav" aria-label="Các phân hệ" ref={navRef}>
+          <span className="dp-side-liquid" aria-hidden="true" style={liquid ? { translate: `${liquid.x}px ${liquid.y}px`, width: liquid.w, height: liquid.h, opacity: 1 } : { opacity: 0 }} />
           {isAdmin && group('admin', 'QUẢN TRỊ HỆ THỐNG', Shield, adminTabs, adminOpen, next => { setAdminOpen(next); if (next) setWorkspaceOpen(false); })}
           {group('workspace', 'KHÔNG GIAN LÀM VIỆC', FolderKanban, tabs, workspaceOpen, next => { setWorkspaceOpen(next); if (next) setAdminOpen(false); })}
         </nav>

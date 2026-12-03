@@ -9,6 +9,7 @@ import {
 import SignalAtlas from './SignalAtlas.jsx';
 import { AnimatedMetric, HoloReactor } from './PremiumMotion.jsx';
 import NexusObservatory from './NexusObservatory.jsx';
+import NeuralField from './NeuralField.jsx';
 
 /**
  * DevPilot / Mission Control — project-native dashboard.
@@ -63,7 +64,7 @@ export default function MissionControl({ project, data, counts, navigate, projec
     {label:'HOÀN TẤT',count:done,icon:CheckCircle2,page:'board',detail:'Done'},
   ];
   const activeSprint = sprints.find(s => s.status === 'ACTIVE');
-  const connected = aiStatus?.status !== 'offline' && !!aiStatus?.llm_configured;
+  const connected = aiStatus?.status !== 'offline' && !!aiStatus?.llm_configured && aiStatus?.ollama_running !== false && !(aiStatus?.ollama_missing_models || []).length;
   const formattedDate = new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'long',year:'numeric'}).format(new Date());
 
   return <div className="mc" aria-label="DevPilot Mission Control">
@@ -72,6 +73,7 @@ export default function MissionControl({ project, data, counts, navigate, projec
     <NexusObservatory project={project} data={data} aiStatus={aiStatus} navigate={navigate} />
 
     <section className="mc-hero" aria-labelledby="mc-title">
+      <NeuralField mode="project" data={data} className="mc-hero-field"/>
       <div className="mc-hero-aura" aria-hidden="true"/>
       <div className="mc-hero-left">
         <div className="mc-mini-label"><span className="mc-mini-symbol"><Orbit size={14}/></span> SOFTWARE INTELLIGENCE PLATFORM <span>— EST. 2026</span></div>
