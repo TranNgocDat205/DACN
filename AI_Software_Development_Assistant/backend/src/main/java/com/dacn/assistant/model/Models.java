@@ -1,9 +1,18 @@
 package com.dacn.assistant.model;
 
 import jakarta.persistence.*;
+import org.hibernate.Length;
+import org.hibernate.annotations.Nationalized;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.Instant;
 
+/*
+ * Text columns are declared portably:
+ *   @Nationalized            -> SQL Server: nvarchar(n)   | PostgreSQL: varchar(n)
+ *   length = Length.LONG32   -> SQL Server: nvarchar(max) | PostgreSQL: text
+ * so the same entities run on local SQL Server and on Neon PostgreSQL (Render).
+ * PostgreSQL databases are UTF-8, so Vietnamese is stored correctly without N-types.
+ */
 public final class Models {
   private Models() {}
   @MappedSuperclass
@@ -13,7 +22,7 @@ public final class Models {
   }
   @Entity @Table(name="app_users", uniqueConstraints=@UniqueConstraint(columnNames="email"))
   public static class User extends Base {
-    @Column(nullable=false, length=120, columnDefinition="nvarchar(120)") public String name;
+    @Nationalized @Column(nullable=false, length=120) public String name;
     @Column(nullable=false,length=200) public String email;
     @JsonIgnore @Column(nullable=false,length=100) public String passwordHash;
     // Account-level role, distinct from OWNER/MEMBER within a project.
@@ -23,7 +32,7 @@ public final class Models {
   @Entity(name="PendingRegistration") @Table(name="pending_registrations", uniqueConstraints=@UniqueConstraint(columnNames="email"))
   public static class PendingRegistration extends Base {
     @Column(nullable=false, length=200) public String email;
-    @Column(nullable=false, length=120, columnDefinition="nvarchar(120)") public String name;
+    @Nationalized @Column(nullable=false, length=120) public String name;
     @JsonIgnore @Column(nullable=false, length=100) public String passwordHash;
     @JsonIgnore @Column(nullable=false, length=100) public String otpHash;
     @Column(nullable=false) public Instant expiresAt;
@@ -41,8 +50,8 @@ public final class Models {
   }
   @Entity @Table(name="projects")
   public static class Project extends Base {
-    @Column(nullable=false, length=160, columnDefinition="nvarchar(160)") public String name;
-    @Column(columnDefinition="nvarchar(max)") public String description = "";
+    @Nationalized @Column(nullable=false, length=160) public String name;
+    @Nationalized @Column(length=Length.LONG32) public String description = "";
     @Column(nullable=false) public Long ownerId;
   }
   @Entity @Table(name="project_members",uniqueConstraints=@UniqueConstraint(columnNames={"projectId","userId"}))
@@ -54,34 +63,34 @@ public final class Models {
   @Entity @Table(name="requirements")
   public static class Requirement extends Base {
     @Column(nullable=false) public Long projectId;
-    @Column(nullable=false, length=200, columnDefinition="nvarchar(200)") public String title;
-    @Column(columnDefinition="nvarchar(max)") public String description="";
+    @Nationalized @Column(nullable=false, length=200) public String title;
+    @Nationalized @Column(length=Length.LONG32) public String description="";
     @Column(length=20) public String priority="MEDIUM";
     @Column(length=40) public String type="FUNCTIONAL";
     @Column(length=30) public String status="DRAFT";
-    @Column(columnDefinition="nvarchar(max)") public String aiAnalysis;
+    @Nationalized @Column(length=Length.LONG32) public String aiAnalysis;
   }
   @Entity @Table(name="user_stories")
   public static class Story extends Base {
     @Column(nullable=false) public Long projectId;
     @Column(nullable=false) public Long requirementId;
-    @Column(nullable=false, length=240, columnDefinition="nvarchar(240)") public String title;
-    @Column(columnDefinition="nvarchar(max)") public String narrative;
+    @Nationalized @Column(nullable=false, length=240) public String title;
+    @Nationalized @Column(length=Length.LONG32) public String narrative;
     @Column(length=20) public String priority="MEDIUM";
   }
   @Entity @Table(name="acceptance_criteria")
   public static class Criterion extends Base {
     @Column(nullable=false) public Long projectId;
     @Column(nullable=false) public Long storyId;
-    @Column(columnDefinition="nvarchar(max)") public String givenText;
-    @Column(columnDefinition="nvarchar(max)") public String whenText;
-    @Column(columnDefinition="nvarchar(max)") public String thenText;
+    @Nationalized @Column(length=Length.LONG32) public String givenText;
+    @Nationalized @Column(length=Length.LONG32) public String whenText;
+    @Nationalized @Column(length=Length.LONG32) public String thenText;
   }
   @Entity @Table(name="sprints")
   public static class Sprint extends Base {
     @Column(nullable=false) public Long projectId;
-    @Column(nullable=false, length=180, columnDefinition="nvarchar(180)") public String name;
-    @Column(columnDefinition="nvarchar(max)") public String goal="";
+    @Nationalized @Column(nullable=false, length=180) public String name;
+    @Nationalized @Column(length=Length.LONG32) public String goal="";
     @Column(length=25) public String status="PLANNED";
     public String startDate;
     public String endDate;
@@ -92,8 +101,8 @@ public final class Models {
     public Long storyId;
     public Long sprintId;
     public Long assigneeId;
-    @Column(nullable=false, length=230, columnDefinition="nvarchar(230)") public String title;
-    @Column(columnDefinition="nvarchar(max)") public String description="";
+    @Nationalized @Column(nullable=false, length=230) public String title;
+    @Nationalized @Column(length=Length.LONG32) public String description="";
     @Column(length=30) public String status="TODO";
     @Column(length=20) public String priority="MEDIUM";
     public String dueDate;
@@ -105,9 +114,9 @@ public final class Models {
     @Column(nullable=false) public Long secondRequirementId;
     @Column(nullable=false,length=32) public String kind;
     @Column(nullable=false,length=16) public String severity="MEDIUM";
-    @Column(columnDefinition="nvarchar(max)") public String explanation="";
-    @Column(columnDefinition="nvarchar(max)") public String suggestion="";
-    @Column(columnDefinition="nvarchar(max)") public String evidence="";
+    @Nationalized @Column(length=Length.LONG32) public String explanation="";
+    @Nationalized @Column(length=Length.LONG32) public String suggestion="";
+    @Nationalized @Column(length=Length.LONG32) public String evidence="";
     @Column(nullable=false,length=16) public String status="OPEN";
     @Column(nullable=false,length=24) public String detectionMode="llm";
     public java.time.Instant reviewedAt;
@@ -117,10 +126,10 @@ public final class Models {
   public static class RequirementVersion extends Base {
     @Column(nullable=false) public Long projectId;
     @Column(nullable=false) public Long requirementId;
-    @Column(columnDefinition="nvarchar(max)") public String oldTitle;
-    @Column(columnDefinition="nvarchar(max)") public String oldDescription;
-    @Column(columnDefinition="nvarchar(max)") public String newTitle;
-    @Column(columnDefinition="nvarchar(max)") public String newDescription;
+    @Nationalized @Column(length=Length.LONG32) public String oldTitle;
+    @Nationalized @Column(length=Length.LONG32) public String oldDescription;
+    @Nationalized @Column(length=Length.LONG32) public String newTitle;
+    @Nationalized @Column(length=Length.LONG32) public String newDescription;
     public Long changedBy;
     @Column(length=40) public String source="MANUAL";
   }
@@ -129,9 +138,9 @@ public final class Models {
     @Column(nullable=false) public Long projectId;
     @Column(nullable=false) public Long requirementId;
     @Column(nullable=false,length=64) public String baselineFingerprint;
-    @Column(columnDefinition="nvarchar(max)") public String newTitle;
-    @Column(columnDefinition="nvarchar(max)") public String newDescription;
-    @Column(columnDefinition="nvarchar(max)") public String reportJson;
+    @Nationalized @Column(length=Length.LONG32) public String newTitle;
+    @Nationalized @Column(length=Length.LONG32) public String newDescription;
+    @Nationalized @Column(length=Length.LONG32) public String reportJson;
     @Column(nullable=false,length=20) public String status="PREVIEW";
     public Long createdBy;
     public java.time.Instant appliedAt;
@@ -141,20 +150,20 @@ public final class Models {
     @Column(nullable=false) public Long projectId;
     @Column(nullable=false) public Long criterionId;
     @Column(nullable=false,length=20) public String status="NOT_RUN";
-    @Column(columnDefinition="nvarchar(max)") public String notes="";
+    @Nationalized @Column(length=Length.LONG32) public String notes="";
     public Long verifiedBy;
     public java.time.Instant verifiedAt;
   }
   @Entity @Table(name="documents")
   public static class Document extends Base {
     @Column(nullable=false) public Long projectId;
-    @Column(nullable=false, length=255, columnDefinition="nvarchar(255)") public String filename;
+    @Nationalized @Column(nullable=false, length=255) public String filename;
     @Column(nullable=false,length=100) public String externalId;
     public int chunkCount;
     public Long uploadedBy;
     @Column(nullable=false,length=20) public String sourceType="UPLOAD";
-    @Column(length=800,columnDefinition="nvarchar(800)") public String sourceUrl;
-    @Column(length=140,columnDefinition="nvarchar(140)") public String publisher;
+    @Nationalized @Column(length=800) public String sourceUrl;
+    @Nationalized @Column(length=140) public String publisher;
     public java.time.Instant fetchedAt;
   }
 }

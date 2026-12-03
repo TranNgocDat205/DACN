@@ -5,6 +5,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -40,6 +41,18 @@ public class UnicodeColumnMigrator implements ApplicationRunner {
 
   @Override
   public void run(ApplicationArguments args) {
+    // SQL Server only: PostgreSQL stores text as UTF-8, so there is nothing to convert.
+    String product;
+    try {
+      product = jdbc.execute((ConnectionCallback<String>) c -> c.getMetaData().getDatabaseProductName());
+    } catch (Exception ex) {
+      log.warn("Unicode check skipped (cannot read database metadata): {}", ex.getMessage());
+      return;
+    }
+    if (product == null || !product.toLowerCase().contains("sql server")) {
+      log.info("Unicode column check skipped: database is {}", product);
+      return;
+    }
     List<Map<String, Object>> columns;
     try {
       columns = jdbc.queryForList(

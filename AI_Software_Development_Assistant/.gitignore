@@ -9,3 +9,8 @@ ai-service/data/
 frontend/.env
 *.log
 *.pyc
+
+# local secrets and IDE state (never commit)
+backend-aspnet/local.settings.ps1
+backend-aspnet/local.settings.ps1.backup
+.vs/
