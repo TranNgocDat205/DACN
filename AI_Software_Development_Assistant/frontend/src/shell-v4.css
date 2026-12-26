@@ -1,0 +1,371 @@
+/* ==========================================================================
+   DEVPILOT · V4 WORKSPACE LAYER  (imported last)
+   Refines the existing navy / violet language and adds the styles for the
+   workspace kit, activity center, command palette v2 and shortcut layer.
+
+   Signature motion (all compositor-only: transform / opacity):
+     · list choreography — rows glide to their new place when filtered/sorted (FLIP, JS)
+     · bulk bar springs up from the bottom edge with a rolling counter
+     · inline pickers unfold from their pill, options cascade in
+     · changed rows/cards breathe a soft light once (ws-flash)
+     · command palette: a highlight bar glides between results
+     · "G" shortcut HUD with a draining timer line
+     · bell swings when something new arrives
+   ========================================================================== */
+
+#root .app-shell.dp-next {
+  --v4-ease: cubic-bezier(.2, .85, .25, 1);
+  --v4-spring: cubic-bezier(.34, 1.4, .64, 1);
+  --v4-orange: #ffb877;
+  --v4-green: #7fe0a8;
+}
+#root .app-shell.dp-next[data-theme="light"] { --v4-orange: #b86200; --v4-green: #1f8a52; }
+
+/* tone dots shared by menus, chips and bars */
+#root .app-shell.dp-next .ws-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--mc-slate); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-slate  { background: var(--mc-slate); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-yellow { background: var(--mc-yellow); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-mint   { background: var(--mc-mint); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-violet { background: var(--mc-purple); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-green  { background: var(--v4-green); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-coral  { background: var(--mc-coral); }
+#root .app-shell.dp-next :is(.ws-dot, .ws-split span).t-orange { background: var(--v4-orange); }
+
+/* ── shell: sidebar refinements ─────────────────────────────────────── */
+#root .app-shell.dp-next .dp-side-link { position: relative; }
+#root .app-shell.dp-next .dp-side-count { animation: v4-pop .45s var(--v4-spring); }
+#root .app-shell.dp-next .dp-side-kbd {
+  position: absolute; right: 10px; top: 50%; translate: 4px -50%; opacity: 0; pointer-events: none;
+  font: 600 9px var(--mc-mono); letter-spacing: .06em; padding: 2px 5px; border-radius: 5px;
+  color: color-mix(in srgb, currentColor 70%, transparent); border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  transition: opacity .2s ease, translate .25s var(--v4-ease);
+}
+#root .app-shell.dp-next .dp-side-link:hover .dp-side-kbd,
+#root .app-shell.dp-next .dp-side-link:focus-visible .dp-side-kbd { opacity: 1; translate: 0 -50%; }
+#root .app-shell.dp-next .dp-side-link:hover .dp-side-count { opacity: 0; }
+#root .app-shell.dp-next .dp-side-count { transition: opacity .2s ease; }
+@keyframes v4-pop { from { scale: .4; opacity: 0; } }
+
+/* ── topbar: activity bell ───────────────────────────────────────────── */
+#root .app-shell.dp-next .ac { position: relative; flex: none; }
+#root .app-shell.dp-next .ac-bell {
+  position: relative; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px;
+  border: 1px solid var(--mc-stroke); background: var(--mc-surface); color: var(--mc-text); cursor: pointer;
+  transition: border-color .2s ease, background-color .2s ease;
+}
+#root .app-shell.dp-next .ac-bell:hover { border-color: var(--mc-stroke-hi); }
+#root .app-shell.dp-next .ac-bell[aria-expanded="true"] { border-color: var(--mc-purple); }
+#root .app-shell.dp-next .ac-bell.is-ring svg { animation: v4-ring 1s ease-in-out; transform-origin: 50% 2px; }
+@keyframes v4-ring { 0%, 100% { rotate: 0deg; } 15% { rotate: 16deg; } 30% { rotate: -14deg; } 45% { rotate: 10deg; } 60% { rotate: -6deg; } 75% { rotate: 3deg; } }
+#root .app-shell.dp-next .ac-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 99px;
+  display: grid; place-items: center; background: var(--mc-coral); color: var(--mc-bg); font: 800 9.5px/1 var(--mc-mono);
+  box-shadow: 0 0 0 2px var(--mc-bg); animation: v4-pop .45s var(--v4-spring);
+}
+#root .app-shell.dp-next .ac-panel {
+  position: fixed; top: 68px; right: 16px; z-index: 80; width: min(400px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 90px));
+  display: flex; flex-direction: column; border-radius: 18px; border: 1px solid var(--mc-stroke);
+  background: var(--mc-surface); box-shadow: 0 24px 60px -24px rgba(5, 8, 20, .55), 0 0 0 1px color-mix(in srgb, var(--mc-text) 4%, transparent);
+  transform-origin: calc(100% - 120px) 0; animation: v4-unfold .32s var(--v4-ease);
+  white-space: normal; text-align: left;
+}
+@keyframes v4-unfold { from { opacity: 0; transform: translateY(-6px) scale(.97); } }
+#root .app-shell.dp-next .ac-panel header { display: flex; align-items: center; gap: 6px; padding: 14px 12px 10px 16px; border-bottom: 1px solid var(--mc-stroke); }
+#root .app-shell.dp-next .ac-panel header > div { flex: 1; }
+#root .app-shell.dp-next .ac-panel h3 { margin: 0; font-size: 14.5px; font-weight: 750; color: var(--mc-text); }
+#root .app-shell.dp-next .ac-panel header p { margin: 2px 0 0; font-size: 11.5px; color: var(--mc-muted); }
+#root .app-shell.dp-next .ac-panel header button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--mc-muted); cursor: pointer; }
+#root .app-shell.dp-next .ac-panel header button:hover { background: var(--mc-field); color: var(--mc-text); }
+#root .app-shell.dp-next .ac-scroll { overflow-y: auto; overscroll-behavior: contain; padding: 4px 8px 8px; }
+#root .app-shell.dp-next .ac-panel footer { padding: 9px 16px 12px; border-top: 1px solid var(--mc-stroke); font-size: 10.5px; line-height: 1.5; color: var(--mc-faint); }
+#root .app-shell.dp-next .ac-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+#root .app-shell.dp-next .ac-day { padding: 12px 8px 4px; font: 600 10px var(--mc-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mc-faint); }
+#root .app-shell.dp-next .ac-item { animation: v4-rise .4s var(--v4-ease) calc(var(--i, 0) * 28ms) both; }
+@keyframes v4-rise { from { opacity: 0; transform: translateY(6px); } }
+#root .app-shell.dp-next .ac-item button {
+  width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 8px; border: 0; border-radius: 11px;
+  background: transparent; color: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease;
+}
+#root .app-shell.dp-next .ac-item button:hover { background: var(--mc-field); }
+#root .app-shell.dp-next .ac-icon { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 9px; background: color-mix(in srgb, var(--mc-purple) 13%, transparent); color: var(--mc-purple); }
+#root .app-shell.dp-next .ac-item.k-task .ac-icon { background: color-mix(in srgb, var(--mc-coral) 13%, transparent); color: var(--mc-coral); }
+#root .app-shell.dp-next .ac-item.k-sprint .ac-icon,
+#root .app-shell.dp-next .ac-item.k-document .ac-icon { background: color-mix(in srgb, var(--mc-mint) 13%, transparent); color: var(--mc-mint); }
+#root .app-shell.dp-next .ac-item.k-ai .ac-icon { background: linear-gradient(140deg, #7572f4, #b58ce9); color: #fff; }
+#root .app-shell.dp-next .ac-item.k-member .ac-icon { background: color-mix(in srgb, var(--mc-yellow) 15%, transparent); color: var(--mc-yellow); }
+#root .app-shell.dp-next .ac-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#root .app-shell.dp-next .ac-text b { font-size: 12.5px; font-weight: 600; line-height: 1.4; color: var(--mc-text); overflow-wrap: anywhere; }
+#root .app-shell.dp-next .ac-text small { font-size: 10.5px; color: var(--mc-faint); }
+#root .app-shell.dp-next .ac-new-dot { width: 7px; height: 7px; margin-top: 6px; flex: none; border-radius: 50%; background: var(--mc-coral); }
+#root .app-shell.dp-next .ac-empty { margin: 0; padding: 22px 12px; text-align: center; font-size: 12px; color: var(--mc-muted); }
+#root .app-shell.dp-next .ac-list.is-compact .ac-item button { padding: 7px 6px; }
+
+/* ── toolbar ─────────────────────────────────────────────────────────── */
+#root .app-shell.dp-next .ws-panel-flat { padding: 12px 14px; margin-bottom: 16px; }
+#root .app-shell.dp-next .ws-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+#root .app-shell.dp-next .ws-panel-flat .ws-toolbar { margin-bottom: 0; }
+#root .app-shell.dp-next .ws-toolbar-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+#root .app-shell.dp-next .ws-search {
+  flex: 1 1 260px; max-width: 420px; display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 8px 0 12px;
+  border-radius: 11px; border: 1px solid var(--mc-stroke); background: var(--mc-field); color: var(--mc-faint);
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+#root .app-shell.dp-next .ws-search:focus-within { border-color: var(--mc-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-purple) 18%, transparent); }
+#root .app-shell.dp-next .ws-search input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--mc-text); font-size: 13px; }
+#root .app-shell.dp-next .ws-search kbd,
+#root .app-shell.dp-next .ws-kbd { font: 600 10px var(--mc-mono); padding: 2px 6px; border-radius: 5px; border: 1px solid var(--mc-stroke); color: var(--mc-faint); background: var(--mc-surface); }
+#root .app-shell.dp-next .btn.primary .ws-kbd { margin-left: 4px; border-color: rgba(255, 255, 255, .3); color: rgba(255, 255, 255, .8); background: transparent; }
+#root .app-shell.dp-next .ws-search button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 6px; background: transparent; color: var(--mc-muted); cursor: pointer; }
+
+#root .app-shell.dp-next .ws-facet { position: relative; }
+#root .app-shell.dp-next .ws-facet-btn,
+#root .app-shell.dp-next .ws-sort,
+#root .app-shell.dp-next .ws-toggle {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border-radius: 10px; cursor: pointer;
+  border: 1px solid var(--mc-stroke); background: var(--mc-surface); color: var(--mc-muted); font-size: 12px; font-weight: 650;
+  transition: border-color .2s ease, color .2s ease, background-color .2s ease;
+}
+#root .app-shell.dp-next :is(.ws-facet-btn, .ws-sort, .ws-toggle):hover { color: var(--mc-text); border-color: var(--mc-stroke-hi); }
+#root .app-shell.dp-next .ws-facet.has-value .ws-facet-btn { color: var(--mc-purple); border-color: color-mix(in srgb, var(--mc-purple) 45%, var(--mc-stroke)); background: color-mix(in srgb, var(--mc-purple) 7%, var(--mc-surface)); }
+#root .app-shell.dp-next .ws-facet-btn b { min-width: 16px; height: 16px; display: grid; place-items: center; padding: 0 4px; border-radius: 99px; background: var(--mc-purple); color: #fff; font: 700 9.5px var(--mc-mono); animation: v4-pop .35s var(--v4-spring); }
+#root .app-shell.dp-next .ws-chev { opacity: .6; transition: rotate .25s var(--v4-ease); }
+#root .app-shell.dp-next :is(.ws-facet.is-open, .ws-inline.is-open, .ws-bulk-btn[aria-expanded="true"]) .ws-chev { rotate: 180deg; }
+#root .app-shell.dp-next .ws-sort select { border: 0; outline: 0; background: transparent; color: inherit; font: inherit; padding: 0; cursor: pointer; box-shadow: none; height: auto; min-height: 0; }
+#root .app-shell.dp-next .ws-toggle.is-on { background: var(--mc-text); color: var(--mc-surface); border-color: var(--mc-text); }
+#root .app-shell.dp-next .ws-count { margin-left: auto; font: 600 11px var(--mc-mono); color: var(--mc-faint); display: inline-flex; align-items: center; gap: 1px; }
+
+#root .app-shell.dp-next .ws-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+#root .app-shell.dp-next .ws-chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px 0 10px; border-radius: 99px; border: 1px solid color-mix(in srgb, var(--mc-purple) 30%, transparent); background: color-mix(in srgb, var(--mc-purple) 9%, transparent); color: var(--mc-text); font-size: 11.5px; cursor: pointer; animation: v4-pop .3s var(--v4-spring); }
+#root .app-shell.dp-next .ws-chip svg { opacity: .6; }
+#root .app-shell.dp-next .ws-chip:hover svg { opacity: 1; }
+#root .app-shell.dp-next .ws-clear { border: 0; background: transparent; color: var(--mc-muted); font-size: 11.5px; text-decoration: underline; cursor: pointer; }
+
+/* menus (dropdown, inline picker, bulk picker) */
+#root .app-shell.dp-next .ws-menu {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 60; min-width: 210px; max-height: 320px; overflow-y: auto; padding: 5px;
+  border-radius: 13px; border: 1px solid var(--mc-stroke); background: var(--mc-surface);
+  box-shadow: 0 18px 44px -18px rgba(5, 8, 20, .55); transform-origin: 20% 0; animation: v4-unfold .22s var(--v4-ease);
+}
+#root .app-shell.dp-next .ws-float { position: fixed; z-index: 120; }
+#root .app-shell.dp-next .ws-float .ws-menu-float { position: static; }
+#root .app-shell.dp-next .ws-float.is-up .ws-menu { transform-origin: 20% 100%; }
+#root .app-shell.dp-next .ws-menu-item {
+  width: 100%; display: flex; align-items: center; gap: 9px; padding: 8px 9px; border: 0; border-radius: 9px; cursor: pointer;
+  background: transparent; color: var(--mc-text); font-size: 12.5px; text-align: left; animation: v4-rise .25s var(--v4-ease) calc(var(--i, 0) * 22ms) both;
+}
+#root .app-shell.dp-next .ws-menu-item:hover,
+#root .app-shell.dp-next .ws-menu-item:focus-visible { background: var(--mc-field); outline: 0; }
+#root .app-shell.dp-next .ws-menu-item.is-on { color: var(--mc-purple); font-weight: 650; }
+#root .app-shell.dp-next .ws-menu-label { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .app-shell.dp-next .ws-menu-item em { font: 600 10px var(--mc-mono); font-style: normal; color: var(--mc-faint); }
+#root .app-shell.dp-next .ws-tick { display: grid; place-items: center; width: 16px; height: 16px; flex: none; border-radius: 5px; border: 1.5px solid var(--mc-stroke-hi); color: #fff; }
+#root .app-shell.dp-next .ws-menu-item.is-on .ws-tick { background: var(--mc-purple); border-color: var(--mc-purple); }
+
+/* inline picker (status / priority pills) */
+#root .app-shell.dp-next .ws-inline {
+  display: inline-flex; align-items: center; gap: 3px; padding: 2px 4px 2px 2px; margin: -2px -4px -2px -2px; border: 0; border-radius: 99px;
+  background: transparent; color: var(--mc-faint); cursor: pointer; transition: background-color .15s ease;
+}
+#root .app-shell.dp-next .ws-inline .ws-chev { opacity: 0; translate: -3px 0; transition: opacity .15s ease, translate .2s var(--v4-ease), rotate .25s var(--v4-ease); }
+#root .app-shell.dp-next .ws-inline:hover,
+#root .app-shell.dp-next .ws-inline.is-open { background: color-mix(in srgb, var(--mc-text) 6%, transparent); }
+#root .app-shell.dp-next :is(.ws-inline:hover, .ws-inline.is-open, .ws-inline:focus-visible) .ws-chev { opacity: .8; translate: 0 0; }
+#root .app-shell.dp-next .ws-inline:disabled { cursor: default; }
+
+/* checkbox */
+#root .app-shell.dp-next .ws-check { position: relative; display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; cursor: pointer; vertical-align: middle; }
+#root .app-shell.dp-next .ws-check input { position: absolute; inset: -4px; margin: 0; opacity: 0; cursor: pointer; }
+#root .app-shell.dp-next .ws-check span { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 6px; border: 1.5px solid var(--mc-stroke-hi); background: var(--mc-surface); color: transparent; transition: background-color .15s ease, border-color .15s ease; }
+#root .app-shell.dp-next .ws-check input:checked + span { background: var(--mc-purple); border-color: var(--mc-purple); color: #fff; }
+#root .app-shell.dp-next .ws-check input:checked + span svg { animation: v4-pop .3s var(--v4-spring); }
+#root .app-shell.dp-next .ws-check input:indeterminate + span { border-color: var(--mc-purple); }
+#root .app-shell.dp-next .ws-check input:indeterminate + span::after { content: ''; width: 8px; height: 2px; border-radius: 2px; background: var(--mc-purple); }
+#root .app-shell.dp-next .ws-check input:focus-visible + span { outline: 2px solid var(--mc-purple); outline-offset: 2px; }
+
+/* table rows */
+#root .app-shell.dp-next .ws-table .ws-col-check { width: 34px; padding-right: 0; }
+#root .app-shell.dp-next .ws-table tbody tr { position: relative; }
+#root .app-shell.dp-next .ws-table tbody tr.is-selected { background: color-mix(in srgb, var(--mc-purple) 8%, transparent); }
+#root .app-shell.dp-next .ws-ai-tag { display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; font-size: 10.5px; color: var(--mc-purple); }
+#root .app-shell.dp-next .req-mix-seg { border: 0; background: transparent; padding: 0; cursor: pointer; text-align: left; transition: opacity .2s ease; }
+#root .app-shell.dp-next .req-mix:has(.is-on) .req-mix-seg:not(.is-on) { opacity: .4; }
+#root .app-shell.dp-next .req-mix-seg:hover em { color: var(--mc-text); }
+
+/* one soft pulse of light on whatever just changed */
+#root .app-shell.dp-next .ws-flash { position: relative; }
+#root .app-shell.dp-next .ws-flash::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--mc-purple) 22%, transparent), transparent);
+  animation: v4-flash 1s var(--v4-ease) both;
+}
+@keyframes v4-flash { 0% { opacity: 0; transform: translateX(-30%); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateX(30%); } }
+#root .app-shell.dp-next tr.ws-flash::after { display: none; }
+#root .app-shell.dp-next tr.ws-flash > td { animation: v4-flash-cell 1s var(--v4-ease); }
+@keyframes v4-flash-cell { 30% { background: color-mix(in srgb, var(--mc-purple) 14%, transparent); } }
+
+/* bulk bar */
+#root .app-shell.dp-next .ws-bulk {
+  position: fixed; left: 50%; bottom: 22px; z-index: 90; translate: -50% 0;
+  display: flex; align-items: center; gap: 6px; padding: 7px 7px 7px 16px; border-radius: 16px;
+  background: #151a33; color: #eef0ff; border: 1px solid rgba(155, 140, 255, .28);
+  box-shadow: 0 22px 50px -20px rgba(5, 8, 20, .7), 0 0 0 1px rgba(255, 255, 255, .03) inset;
+}
+#root .app-shell.dp-next[data-theme="light"] .ws-bulk { background: #1e2340; }
+#root .app-shell.dp-next .ws-bulk.is-in { animation: v4-bulk-in .5s var(--v4-spring) both; }
+#root .app-shell.dp-next .ws-bulk.is-out { animation: v4-bulk-out .26s ease-in both; }
+@keyframes v4-bulk-in { from { opacity: 0; transform: translateY(40px) scale(.92); } }
+@keyframes v4-bulk-out { to { opacity: 0; transform: translateY(30px) scale(.96); } }
+#root .app-shell.dp-next .ws-bulk-count { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 650; white-space: nowrap; }
+#root .app-shell.dp-next .ws-bulk-count .ws-odo { font: 800 15px var(--mc-mono); color: #c9c3ff; }
+#root .app-shell.dp-next .ws-bulk-sep { width: 1px; height: 22px; margin: 0 6px; background: rgba(255, 255, 255, .14); }
+#root .app-shell.dp-next .ws-bulk-btn {
+  display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 10px; cursor: pointer;
+  background: rgba(255, 255, 255, .08); color: #eef0ff; font-size: 12px; font-weight: 650; white-space: nowrap; transition: background-color .15s ease;
+}
+#root .app-shell.dp-next .ws-bulk-btn:hover { background: rgba(255, 255, 255, .15); }
+#root .app-shell.dp-next .ws-bulk-btn.is-danger { color: #ffb5a8; }
+#root .app-shell.dp-next .ws-bulk-btn.is-danger:hover { background: rgba(255, 120, 100, .2); }
+#root .app-shell.dp-next .ws-bulk-btn:disabled { opacity: .45; cursor: default; }
+#root .app-shell.dp-next .ws-bulk-close { display: grid; place-items: center; width: 34px; height: 34px; margin-left: 2px; border: 0; border-radius: 10px; background: transparent; color: rgba(238, 240, 255, .7); cursor: pointer; }
+#root .app-shell.dp-next .ws-bulk-close:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+
+/* odometer */
+#root .app-shell.dp-next .ws-odo { display: inline-flex; overflow: hidden; height: 1.15em; line-height: 1.15em; vertical-align: -.18em; font-variant-numeric: tabular-nums; }
+#root .app-shell.dp-next .ws-odo-col { display: inline-block; height: 1.15em; overflow: hidden; }
+#root .app-shell.dp-next .ws-odo-strip { display: flex; flex-direction: column; transition: transform .55s var(--v4-ease); }
+#root .app-shell.dp-next .ws-odo-strip span { height: 1.15em; line-height: 1.15em; text-align: center; }
+
+/* ── stories ─────────────────────────────────────────────────────────── */
+#root .app-shell.dp-next .story-head { align-items: flex-start; }
+#root .app-shell.dp-next .story-head > .ws-check { margin-top: 12px; }
+#root .app-shell.dp-next .story-panel.is-selected { border-color: color-mix(in srgb, var(--mc-purple) 50%, var(--mc-stroke)); background: color-mix(in srgb, var(--mc-purple) 5%, var(--mc-surface)); }
+#root .app-shell.dp-next .ws-link { border: 0; padding: 0; background: transparent; color: var(--mc-purple); font: inherit; cursor: pointer; max-width: 360px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: bottom; }
+#root .app-shell.dp-next .ws-link:hover { text-decoration: underline; }
+#root .app-shell.dp-next .ws-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 99px; border: 1px solid var(--mc-stroke); font-size: 11px; font-weight: 650; color: var(--mc-muted); white-space: nowrap; }
+#root .app-shell.dp-next .ws-pill.is-ok { color: var(--mc-mint); border-color: color-mix(in srgb, var(--mc-mint) 35%, var(--mc-stroke)); }
+#root .app-shell.dp-next .ws-pill.is-warn { color: var(--mc-yellow); border-color: color-mix(in srgb, var(--mc-yellow) 35%, var(--mc-stroke)); }
+#root .app-shell.dp-next .criterion { animation: v4-rise .4s var(--v4-ease) calc(var(--i, 0) * 50ms) both; }
+
+/* ── sprints ─────────────────────────────────────────────────────────── */
+#root .app-shell.dp-next .ws-split { display: flex; gap: 2px; height: 4px; margin-top: 8px; border-radius: 99px; overflow: hidden; }
+#root .app-shell.dp-next .ws-split span { flex-basis: 0; min-width: 4px; transform-origin: 0 50%; animation: v3-draw .9s var(--v4-ease) .3s both; }
+
+/* ── kanban ──────────────────────────────────────────────────────────── */
+#root .app-shell.dp-next .kanban-head > span { display: inline-flex; align-items: center; }
+#root .app-shell.dp-next .task-overline { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+#root .app-shell.dp-next .task-card.is-mine { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mc-purple) 40%, transparent); }
+#root .app-shell.dp-next .task-bottom { display: flex; align-items: center; gap: 8px; }
+#root .app-shell.dp-next .task-bottom > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#root .app-shell.dp-next .ws-due { display: inline-flex; align-items: center; gap: 4px; font: 600 10.5px var(--mc-mono); color: var(--mc-muted); }
+#root .app-shell.dp-next .ws-due.is-late { color: var(--mc-coral); }
+#root .app-shell.dp-next .tiny-avatar.dp-hue { background: linear-gradient(140deg, hsl(var(--hue) 78% 72%), hsl(calc(var(--hue) + 48) 62% 52%)); color: #0d1222; font-weight: 800; }
+#root .app-shell.dp-next .ws-quick { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--mc-purple) 40%, var(--mc-stroke)); background: var(--mc-surface); animation: v4-unfold .25s var(--v4-ease); }
+#root .app-shell.dp-next .ws-quick input { width: 100%; height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--mc-stroke); background: var(--mc-field); color: var(--mc-text); font-size: 13px; }
+#root .app-shell.dp-next .ws-quick input:focus { outline: 0; border-color: var(--mc-purple); }
+#root .app-shell.dp-next .ws-quick > div { display: flex; gap: 6px; }
+
+/* ── dashboard: today row ────────────────────────────────────────────── */
+#root .app-shell.dp-next .mc-today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin: 18px 0 8px; }
+#root .app-shell.dp-next .mc-today-card { padding: 16px 16px 10px; border-radius: 18px; border: 1px solid var(--mc-stroke); background: var(--mc-surface); min-width: 0; }
+#root .app-shell.dp-next .mc-today-card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+#root .app-shell.dp-next .mc-today-card header .mc-mono { font: 600 10.5px var(--mc-mono); letter-spacing: .1em; color: var(--mc-muted); }
+#root .app-shell.dp-next .mc-today-card header button { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--mc-purple); font-size: 11.5px; font-weight: 650; cursor: pointer; }
+#root .app-shell.dp-next .mc-today-card header kbd { font: 600 9.5px var(--mc-mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--mc-stroke); color: var(--mc-faint); }
+#root .app-shell.dp-next .mc-mine { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+#root .app-shell.dp-next .mc-mine li { animation: v4-rise .4s var(--v4-ease) calc(var(--i, 0) * 40ms) both; }
+#root .app-shell.dp-next .mc-mine button { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 8px; border: 0; border-radius: 11px; background: transparent; color: inherit; text-align: left; cursor: pointer; transition: background-color .15s ease; }
+#root .app-shell.dp-next .mc-mine button:hover { background: var(--mc-field); }
+#root .app-shell.dp-next .mc-mine-dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--mc-slate); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-slate) 22%, transparent); }
+#root .app-shell.dp-next .mc-mine-dot.s-in_progress { background: var(--mc-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-purple) 22%, transparent); }
+#root .app-shell.dp-next .mc-mine-dot.s-review { background: var(--mc-yellow); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mc-yellow) 22%, transparent); }
+#root .app-shell.dp-next .mc-mine span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#root .app-shell.dp-next .mc-mine b { font-size: 13px; font-weight: 650; color: var(--mc-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .app-shell.dp-next .mc-mine small { font-size: 11px; color: var(--mc-faint); }
+#root .app-shell.dp-next .mc-mine em { font: 600 10.5px var(--mc-mono); font-style: normal; color: var(--mc-muted); white-space: nowrap; }
+#root .app-shell.dp-next .mc-mine em.is-late { color: var(--mc-coral); }
+#root .app-shell.dp-next .mc-today-empty { display: flex; align-items: center; gap: 8px; margin: 0; padding: 18px 8px; font-size: 12.5px; color: var(--mc-muted); }
+#root .app-shell.dp-next .mc-today-empty svg { color: var(--mc-mint); }
+
+/* ── command palette v2 ──────────────────────────────────────────────── */
+#root .app-shell.dp-next .cp-panel { animation: v4-cp-in .28s var(--v4-ease); transform-origin: 50% 0; }
+@keyframes v4-cp-in { from { opacity: 0; transform: translateY(-10px) scale(.975); } }
+#root .app-shell.dp-next .cp-results { position: relative; max-height: min(460px, 56vh); overflow-y: auto; }
+#root .app-shell.dp-next .cp-bar {
+  position: absolute; left: 6px; right: 6px; top: 0; z-index: 0; border-radius: 11px; pointer-events: none;
+  background: color-mix(in srgb, var(--mc-purple) 13%, transparent); box-shadow: inset 2px 0 0 var(--mc-purple);
+  transition: transform .22s var(--v4-ease), height .22s var(--v4-ease);
+}
+#root .app-shell.dp-next .cp-group { position: relative; z-index: 1; display: block; padding: 10px 14px 4px; font: 600 9.5px var(--mc-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mc-faint); }
+#root .app-shell.dp-next .cp-results .cp-item { position: relative; z-index: 1; background: transparent !important; }
+#root .app-shell.dp-next .cp-text { flex: 1; min-width: 0; display: flex; flex-direction: column; text-align: left; }
+#root .app-shell.dp-next .cp-text strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .app-shell.dp-next .cp-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#root .app-shell.dp-next .cp mark { background: color-mix(in srgb, var(--mc-yellow) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+#root .app-shell.dp-next .cp-icon.t-action { background: linear-gradient(140deg, #7572f4, #b58ce9) !important; color: #fff !important; }
+#root .app-shell.dp-next .cp-icon.t-task { color: var(--mc-coral) !important; }
+#root .app-shell.dp-next .cp-icon:is(.t-sprint, .t-document) { color: var(--mc-mint) !important; }
+#root .app-shell.dp-next .cp-enter { animation: v4-pop .3s var(--v4-spring); }
+
+/* ── shortcut HUD + sheet ────────────────────────────────────────────── */
+#root .app-shell.dp-next .sk-hud {
+  position: fixed; left: 50%; bottom: 28px; z-index: 130; translate: -50% 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center;
+  max-width: min(760px, calc(100vw - 24px)); padding: 10px 14px 12px; border-radius: 14px; overflow: hidden;
+  background: #151a33; color: #e8eaff; border: 1px solid rgba(155, 140, 255, .3); box-shadow: 0 20px 48px -20px rgba(5, 8, 20, .7);
+  font-size: 12px; animation: v4-bulk-in .35s var(--v4-spring) both;
+}
+#root .app-shell.dp-next .sk-hud kbd,
+#root .app-shell.dp-next .sk-sheet kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 6px; font: 700 11px var(--mc-mono); background: rgba(255, 255, 255, .1); border: 1px solid rgba(255, 255, 255, .18); border-bottom-width: 2px; }
+#root .app-shell.dp-next .sk-hud-keys { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+#root .app-shell.dp-next .sk-hud-keys span { display: inline-flex; align-items: center; gap: 5px; color: rgba(232, 234, 255, .75); }
+#root .app-shell.dp-next .sk-hud-timer { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: linear-gradient(90deg, #9b8cff, #5ee0c2); transform-origin: 0 50%; animation: v4-drain 1.4s linear both; }
+@keyframes v4-drain { to { transform: scaleX(0); } }
+#root .app-shell.dp-next .sk-backdrop { position: fixed; inset: 0; z-index: 140; display: grid; place-items: center; padding: 20px; background: rgba(5, 8, 20, .55); animation: v4-fade .2s ease both; }
+@keyframes v4-fade { from { opacity: 0; } }
+#root .app-shell.dp-next .sk-sheet { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; border-radius: 20px; border: 1px solid var(--mc-stroke); background: var(--mc-surface); color: var(--mc-text); box-shadow: 0 30px 70px -30px rgba(5, 8, 20, .7); animation: v4-cp-in .3s var(--v4-ease); }
+#root .app-shell.dp-next .sk-sheet header { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--mc-stroke); color: var(--mc-purple); }
+#root .app-shell.dp-next .sk-sheet h3 { flex: 1; margin: 0; font-size: 15px; color: var(--mc-text); }
+#root .app-shell.dp-next .sk-sheet header button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--mc-muted); cursor: pointer; }
+#root .app-shell.dp-next .sk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; padding: 14px 18px 18px; }
+#root .app-shell.dp-next .sk-grid h4 { margin: 4px 0 8px; font: 600 10.5px var(--mc-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--mc-muted); }
+#root .app-shell.dp-next .sk-grid p { display: flex; align-items: center; gap: 12px; margin: 0; padding: 6px 0; font-size: 12.5px; border-bottom: 1px dashed var(--mc-stroke); }
+#root .app-shell.dp-next .sk-grid p > span { display: inline-flex; gap: 4px; min-width: 70px; }
+#root .app-shell.dp-next .sk-sheet kbd { background: var(--mc-field); border-color: var(--mc-stroke); color: var(--mc-text); }
+
+/* ── AI + account pages: align with the shell ────────────────────────── */
+#root .app-shell.dp-next :is(.eng-panel, .eng-card, .eng-metric) { border-radius: 18px; transition: border-color .25s ease, translate .35s var(--v4-ease); }
+#root .app-shell.dp-next .eng-card:hover { border-color: var(--mc-stroke-hi); translate: 0 -2px; }
+#root .app-shell.dp-next .member { transition: background-color .2s ease, translate .3s var(--v4-ease); }
+#root .app-shell.dp-next .member:hover { translate: 3px 0; }
+
+/* requirements as cards on phones when the checkbox column is present */
+@media (max-width: 700px) {
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check tbody tr {
+    grid-template-columns: 26px auto auto 1fr; grid-template-areas: "c t t t" ". p s d"; gap: 8px 8px; padding: 12px 6px 12px 10px;
+  }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(1) { grid-area: c; grid-column: auto; align-self: start; padding-top: 2px; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(2) { grid-area: t; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(3) { grid-area: p; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(4) { grid-area: s; justify-self: start; font-size: inherit; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(5) { grid-area: d; display: block; justify-self: end; font-size: 11px; }
+  #root .app-shell.dp-studio.dp-next .req-panel .table-wrap .ws-table.has-check td:nth-child(6) { display: none; }
+  #root .app-shell.dp-next .ws-sort { flex: 1; }
+}
+
+/* ── responsive & motion preferences ─────────────────────────────────── */
+@media (max-width: 900px) {
+  #root .app-shell.dp-next .mc-today { grid-template-columns: 1fr; }
+  #root .app-shell.dp-next .ws-search { max-width: none; flex-basis: 100%; }
+  #root .app-shell.dp-next .ws-count { margin-left: 0; }
+  #root .app-shell.dp-next .ws-bulk { left: 12px; right: 12px; top: 74px; bottom: auto; translate: none; flex-wrap: wrap; justify-content: center; }
+  @keyframes v4-bulk-in-top { from { opacity: 0; transform: translateY(-24px) scale(.95); } }
+  #root .app-shell.dp-next .ws-bulk.is-in { animation-name: v4-bulk-in-top; }
+  #root .app-shell.dp-next .sk-grid { grid-template-columns: 1fr; }
+  #root .app-shell.dp-next .dp-side-kbd { display: none; }
+  #root .app-shell.dp-next .btn.primary .ws-kbd { display: none; }
+}
+@media (hover: none) { #root .app-shell.dp-next .ws-inline .ws-chev { opacity: .6; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  #root .app-shell.dp-next :is(.ws-odo-strip, .cp-bar) { transition: none; }
+  #root .app-shell.dp-next .ws-flash::after,
+  #root .app-shell.dp-next .ac-bell.is-ring svg { animation: none; }
+}

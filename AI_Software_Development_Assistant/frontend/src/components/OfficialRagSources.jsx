@@ -3,7 +3,7 @@ import {BookOpenCheck,ExternalLink,Globe2,LoaderCircle,Search,ShieldCheck,Plus,C
 import './OfficialRagSources.css';
 
 /** All network calls go through the Spring Boot JWT API, never directly to Tavily or FastAPI. */
-export default function OfficialRagSources({projectId,api,documents=[],onImported,notify}){
+export default function OfficialRagSources({projectId,api,documents=[],onImported,notify,canEdit=true}){
   const [query,setQuery]=useState('AI Software Testing best practices');
   const [results,setResults]=useState([]);
   const [loading,setLoading]=useState(false);
@@ -64,7 +64,7 @@ export default function OfficialRagSources({projectId,api,documents=[],onImporte
       <button type="submit" disabled={loading||!query.trim()} title="Tìm trên web chính thống"><Search size={17}/></button>
     </form>
     <p className="official-rag-explain"><ShieldCheck size={14}/> Kết quả chỉ là gợi ý từ trang chính thức. Nội dung chỉ được dùng làm dẫn chứng sau khi tải trang gốc thành công.</p>
-    {notice&&<div className="official-rag-notice"><Info size={14}/><span>{notice}</span></div>}
+    {notice&&<div className="official-rag-notice"><Info size={14}/> <span>{notice}</span></div>}
     {searchMode==='catalog_fallback'&&<p className="official-rag-key-hint">Để tìm ngoài danh mục, thêm <code>TAVILY_API_KEY</code> (hoặc <code>BRAVE_SEARCH_API_KEY</code> của bản cũ) vào <code>ai-service/.env</code> rồi khởi động lại AI Service.</p>}
     {warnings.length>0&&<p className="official-rag-explain">{warnings.join(' · ')}</p>}
     {error&&<div className="official-rag-error" role="alert"><AlertCircle size={15}/>{error}</div>}
@@ -84,11 +84,11 @@ export default function OfficialRagSources({projectId,api,documents=[],onImporte
             </div>}
             <span className="official-source-url" title={item.url}>{item.url}</span>
           </div>
-          <button type="button" className={'official-import '+(added?'is-added':'')}
+          {canEdit&&<button type="button" className={'official-import '+(added?'is-added':'')}
             disabled={adding!==null||added} onClick={()=>addSource(item)}
             title={added?'Đã có trong dự án':'Tải HTML thực tế, xác minh nguồn và thêm vào RAG'}>
             {added?<><CheckCircle2 size={13}/> Đã lưu</>:adding===item.id?<><LoaderCircle size={13} className="spin"/> Đang tải</>:<><Plus size={13}/> Thêm RAG</>}
-          </button>
+          </button>}
         </article>;
       })}
     </div>

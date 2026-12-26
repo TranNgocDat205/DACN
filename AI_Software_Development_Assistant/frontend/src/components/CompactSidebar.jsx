@@ -4,11 +4,14 @@ import {
   Sparkles, PanelLeftClose, PanelLeftOpen, LogOut, X, ArrowRight
 } from 'lucide-react';
 import './CompactSidebar.css';
+import { GO_KEYS } from './ShortcutLayer.jsx';
+
+const GO = Object.fromEntries(GO_KEYS.map(([key, page]) => [page, key.toUpperCase()]));
 
 /** Compact, responsive sidebar for DevPilot AI. Navigation and permissions are supplied by App. */
 export default function CompactSidebar({
   isAdmin, adminTabs, tabs, page, onNavigate, projectName, onCreateProject,
-  requirementCount = 0, collapsed, onToggleCollapse, onExpand,
+  requirementCount = 0, badges, collapsed, onToggleCollapse, onExpand,
   mobileOpen, onCloseMobile, onLogout
 }) {
   const [adminOpen, setAdminOpen] = useState(() => isAdmin && page.startsWith('admin-'));
@@ -71,12 +74,13 @@ export default function CompactSidebar({
                 key={entryId}
                 className={'dp-side-link' + (page === entryId ? ' active' : '')}
                 aria-current={page === entryId ? 'page' : undefined}
-                title={label}
+                title={GO[entryId] ? `${label} (G rồi ${GO[entryId]})` : label}
                 onClick={() => navigate(entryId)}
               >
                 <NavIcon size={17} strokeWidth={1.9} aria-hidden="true" />
                 <span className="dp-side-link-label">{label}</span>
-                {entryId === 'requirements' && <span className="dp-side-count">{requirementCount}</span>}
+                {(() => { const n = (badges || { requirements: requirementCount })[entryId]; return n > 0 ? <span className="dp-side-count" key={n}>{n > 99 ? '99+' : n}</span> : null; })()}
+                {GO[entryId] && <kbd className="dp-side-kbd" aria-hidden="true">G {GO[entryId]}</kbd>}
               </button>
             ))}
           </div>

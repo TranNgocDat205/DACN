@@ -10,13 +10,14 @@ import SignalAtlas from './SignalAtlas.jsx';
 import { AnimatedMetric, HoloReactor } from './PremiumMotion.jsx';
 import NexusObservatory from './NexusObservatory.jsx';
 import NeuralField from './NeuralField.jsx';
+import { useActivity, ActivityList } from './ActivityCenter.jsx';
 
 /**
  * DevPilot / Mission Control — project-native dashboard.
  * Every number is derived from the existing project payload. This view does
  * not change requirements, tasks, or any API contracts.
  */
-export default function MissionControl({ project, data, counts, navigate, projects, changeProject, aiStatus, onOpenCommand }) {
+export default function MissionControl({ project, data, counts, navigate, projects, changeProject, aiStatus, onOpenCommand, userId, onOpenItem }) {
   const [activeLens, setActiveLens] = useState('pipeline');
   // Progressive enhancement: keep content visible when JS observers or reduced motion are unavailable.
   useEffect(() => {
@@ -64,6 +65,13 @@ export default function MissionControl({ project, data, counts, navigate, projec
     {label:'HOÀN TẤT',count:done,icon:CheckCircle2,page:'board',detail:'Done'},
   ];
   const activeSprint = sprints.find(s => s.status === 'ACTIVE');
+  const activity = useActivity({ data, userId, projectId: project?.id, limit: 7 });
+  const today = new Date().toISOString().slice(0, 10);
+  const mine = useMemo(() => tasks.filter(t => userId && t.assigneeId === userId && t.status !== 'DONE').sort((a, b) =>
+    (a.dueDate || '9999').localeCompare(b.dueDate || '9999') ||
+    (({CRITICAL:4, HIGH:3, MEDIUM:2, LOW:1})[b.priority] || 0) - (({CRITICAL:4, HIGH:3, MEDIUM:2, LOW:1})[a.priority] || 0)).slice(0, 5), [tasks, userId]);
+  const open = (page, id, kind) => onOpenItem ? onOpenItem(page, id, kind) : navigate(page);
+  const STATUS_VI = {TODO:'Cần làm', IN_PROGRESS:'Đang làm', REVIEW:'Kiểm tra', DONE:'Hoàn thành'};
   const connected = aiStatus?.status !== 'offline' && !!aiStatus?.llm_configured && aiStatus?.ollama_running !== false && !(aiStatus?.ollama_missing_models || []).length;
   const formattedDate = new Intl.DateTimeFormat('vi-VN',{day:'2-digit',month:'long',year:'numeric'}).format(new Date());
 
@@ -126,6 +134,24 @@ export default function MissionControl({ project, data, counts, navigate, projec
         <div className="mc-metric-number"><AnimatedMetric value={m.number}/><sup>↗</sup></div>
         <div className="mc-metric-bottom"><div><strong>{m.name}</strong><span>{m.desc}</span></div><ArrowUpRight size={17}/></div>
       </button>)}
+    </div>
+
+    <div className="mc-today" aria-label="Hôm nay">
+      <section className="mc-today-card">
+        <header><span className="mc-mono">VIỆC CỦA TÔI</span><button type="button" onClick={() => navigate('board')}>Mở Kanban <ArrowRight size={13}/></button></header>
+        {mine.length ? <ol className="mc-mine">{mine.map((t, i) => {
+          const late = t.dueDate && t.dueDate < today;
+          return <li key={t.id} style={{'--i': i}}><button type="button" onClick={() => open('board', t.id, 'task')}>
+            <i className={'mc-mine-dot s-' + (t.status || '').toLowerCase()} aria-hidden="true" />
+            <span><b>{t.title}</b><small>{STATUS_VI[t.status] || t.status} · TASK-{String(t.id).padStart(3, '0')}</small></span>
+            {t.dueDate && <em className={late ? 'is-late' : ''}>{late ? 'Quá hạn ' : 'Hạn '}{t.dueDate.slice(8, 10)}/{t.dueDate.slice(5, 7)}</em>}
+          </button></li>;
+        })}</ol> : <p className="mc-today-empty"><CheckCircle2 size={16}/> Không có việc nào đang được giao cho bạn.</p>}
+      </section>
+      <section className="mc-today-card">
+        <header><span className="mc-mono">HOẠT ĐỘNG GẦN ĐÂY</span><button type="button" onClick={onOpenCommand}>Tìm nhanh <kbd>Ctrl K</kbd></button></header>
+        <ActivityList compact events={activity} onOpen={e => open(e.page, e.ref, e.kind)} empty="Chưa có hoạt động. Tạo yêu cầu hoặc tải tài liệu để bắt đầu." />
+      </section>
     </div>
 
     <SignalAtlas data={data} navigate={navigate} />

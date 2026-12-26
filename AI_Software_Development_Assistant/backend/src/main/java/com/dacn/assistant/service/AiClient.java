@@ -19,6 +19,7 @@ import java.util.Map;
 @Service
 public class AiClient {
     private final RestClient client;
+    private final String address;
 
     public AiClient(@Value("${app.ai-url}") String baseUrl,
                     @Value("${app.ai-internal-key}") String internalKey) {
@@ -28,15 +29,23 @@ public class AiClient {
         factory.setConnectTimeout(5000);
         factory.setReadTimeout(240000); // 240s; must exceed FastAPI LLM read timeout (180s, max 210s).
 
-        if (baseUrl == null || !baseUrl.matches("^http://(127\\.0\\.0\\.1|localhost):8000/?$")) {
-            throw new IllegalArgumentException("AI_SERVICE_URL must be http://127.0.0.1:8000");
-        }
+        this.address = checkedAddress(baseUrl);
         this.client = RestClient.builder()
                 .requestFactory(factory)
-                .baseUrl(baseUrl.replaceAll("/+$", ""))
+                .baseUrl(address)
                 .defaultHeader("X-Internal-Key", internalKey)
                 .defaultHeader("Accept", MediaType.APPLICATION_JSON_VALUE)
                 .build();
+    }
+
+    /** Local FastAPI over HTTP, or a deployed AI service over HTTPS (the internal key travels in a header). */
+    static String checkedAddress(String raw) {
+        String url = raw == null ? "" : raw.trim().replaceAll("/+$", "");
+        if (!url.isEmpty() && !url.contains("://")) url = "https://" + url;
+        if (!url.matches("http://(127\\.0\\.0\\.1|localhost)(:\\d+)?|https://[A-Za-z0-9.-]+(:\\d+)?"))
+            throw new IllegalArgumentException("AI_SERVICE_URL must be http://localhost:8000 for local use, "
+                    + "or the https:// address of the deployed AI service without a path");
+        return url;
     }
 
     /** FastAPI answers {"detail":"..."}: show the reason itself, not the JSON around it. */
@@ -57,7 +66,7 @@ public class AiClient {
             return client.get().uri("/health").retrieve().body(Map.class);
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "AI service health check failed: ensure FastAPI is running at http://127.0.0.1:8000", ex);
+                    "AI service health check failed: ensure the AI service is running at " + address, ex);
         }
     }
 
@@ -81,8 +90,8 @@ public class AiClient {
                     message, ex);
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Cannot contact FastAPI at http://127.0.0.1:8000: "
-                    + ex.getClass().getSimpleName() + " (check FastAPI terminal)", ex);
+                    "Cannot contact the AI service at " + address + ": "
+                    + ex.getClass().getSimpleName() + " (check AI_SERVICE_URL and the AI service log)", ex);
         }
     }
 

@@ -12,7 +12,8 @@ import './PaperPlaneComposer.css';
  */
 export default function PaperPlaneComposer({
   value, onChange, onSubmit, disabled = false,
-  includeOfficial, onIncludeOfficialChange,
+  includeOfficial, onIncludeOfficialChange, hideOption = false,
+  placeholder = 'Hỏi về yêu cầu, bảo mật, API, quy trình Sprint...',
 }) {
   const [phase, setPhase] = useState('idle');
   const [invalid, setInvalid] = useState(false);
@@ -61,7 +62,7 @@ export default function PaperPlaneComposer({
     const button = buttonRef.current;
     if (!button) return null;
     const b = button.getBoundingClientRect();
-    const panel = rootRef.current?.closest('.chat-panel');
+    const panel = rootRef.current?.closest('.chat-panel, .kw-chat');
     const p = panel?.getBoundingClientRect();
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -184,14 +185,14 @@ export default function PaperPlaneComposer({
   return <>
     <form ref={rootRef} className="chat-input u005" data-phase={phase}
       onSubmit={handleSubmit} aria-label="Nhập câu hỏi cho trợ lý DevPilot">
-      <label className="official-checkbox u005-option">
+      {!hideOption && <label className="official-checkbox u005-option">
         <input type="checkbox" checked={includeOfficial} onChange={e => onIncludeOfficialChange(e.target.checked)} />
         Tra cứu trực tuyến từ tên miền chính thống (cần Tavily key để mở rộng ngoài danh mục)
-      </label>
+      </label>}
       <div className={`u005-cp${invalid ? ' u005-shake' : ''}`} onAnimationEnd={() => setInvalid(false)}>
         <input ref={inputRef} className="u005-in" type="text" aria-label="Nhập câu hỏi cho trợ lý AI"
           value={value} onChange={e => onChange(e.target.value)} maxLength={3000}
-          placeholder="Hỏi về yêu cầu, bảo mật, API, quy trình Sprint..." />
+          placeholder={placeholder} />
         <button ref={buttonRef} className="u005-btn" type="submit" disabled={disabled || pendingRef.current || !value?.trim()}
           aria-label={running ? 'Đang gửi câu hỏi' : success ? 'AI đã phản hồi' : failure ? 'Gửi không thành công' : 'Gửi câu hỏi'}
           aria-busy={running}>

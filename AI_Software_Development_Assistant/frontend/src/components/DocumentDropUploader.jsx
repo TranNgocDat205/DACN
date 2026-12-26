@@ -48,7 +48,7 @@ export default function DocumentDropUploader({projectId, endpoint, token, onUplo
     xhrRef.current = xhr;
     let finished = false;
     const live = () => epochRef.current === epoch;
-    async function complete(error) {
+    async function complete(error, payload) {
       if (finished || !live()) return;
       finished = true;
       if (error) {
@@ -56,7 +56,9 @@ export default function DocumentDropUploader({projectId, endpoint, token, onUplo
         onError?.(`${item.file.name}: ${error}`);
       } else {
         patchRow(item.id, {status:'done', percent:100});
-        try { await onUploaded?.(item.file); }
+        // Finished rows leave after a moment: the document now shows in the library list.
+        window.setTimeout(() => { if (live()) setRows(old => old.filter(row => row.id !== item.id)); }, 2600);
+        try { await onUploaded?.(item.file, payload); }
         catch (e) { onError?.(e?.message || 'Đã tải lên nhưng không làm mới được danh sách.'); }
       }
       if (!live()) return;
@@ -76,7 +78,13 @@ export default function DocumentDropUploader({projectId, endpoint, token, onUplo
     };
     xhr.upload.onload = () => { if (live()) patchRow(item.id, {status:'indexing', percent:99}); };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { void complete(null); return; }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        // The saved document (or the existing one, when the same content was already indexed).
+        let payload = null;
+        try { payload = JSON.parse(xhr.responseText || 'null'); } catch { payload = null; }
+        void complete(null, payload);
+        return;
+      }
       let message = `HTTP ${xhr.status}`;
       try {
         const data = JSON.parse(xhr.responseText || '{}');

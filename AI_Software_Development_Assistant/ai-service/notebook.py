@@ -4,14 +4,13 @@ This module holds everything that does not need the network: storage, choosing w
 into a prompt, the prompts themselves, and turning a model's answer into clean data.
 `main.py` owns the HTTP endpoints and the calls to the model.
 
-Storage: DATA_DIR/<project_id>/notebook.json, next to the RAG index of the same project.
+Stored as <project_id>/notebook.json, next to the RAG index of the same project (see storage.py).
 """
 import json
 import random
 import re
 import uuid
 from datetime import datetime, timezone
-from pathlib import Path
 from typing import Any, Callable, Optional
 
 STUDIO_KINDS = ("report", "slides", "audio", "mindmap", "flashcards", "quiz", "table")
@@ -54,18 +53,9 @@ def empty_store() -> dict:
     return {"items": [], "guides": {}, "overview": None}
 
 
-def read_store(path: Path) -> dict:
-    if not path.exists():
-        return empty_store()
-    data = json.loads(path.read_text(encoding="utf-8"))
+def parse_store(text: Optional[str]) -> dict:
+    data = json.loads(text) if text else None
     return {**empty_store(), **data} if isinstance(data, dict) else empty_store()
-
-
-def write_store(path: Path, store: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(store, ensure_ascii=False), encoding="utf-8")
-    temporary.replace(path)
 
 
 def new_item(kind: str, title: str, *, status: str = "ready", options: Optional[dict] = None,

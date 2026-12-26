@@ -13,7 +13,8 @@ from pathlib import Path
 from collections import Counter
 from typing import Any, Optional
 import httpx
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Header
+from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends, Header, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from pypdf import PdfReader
 from docx import Document as WordDocument
@@ -22,8 +23,14 @@ import asyncio
 from official_sources import SOURCES, SOURCE_BY_ID, search_catalog, fetch_official, fetch_trusted_url
 from web_discovery import search_official_web, validate_official_url, url_document_id, credibility
 import notebook as nb
+import storage
 
 app = FastAPI(title="DACN AI and RAG service", version="1.0.0")
+
+@app.exception_handler(storage.StorageError)
+async def storage_unavailable(_request: Request, exc: storage.StorageError):
+    return JSONResponse({"detail": str(exc)}, status_code=503)
+
 def configured_rag_data_dir() -> Path:
     """RAG_DATA_DIR relative to this file, so starting the service from another folder
     never points it at a different (empty) index."""
@@ -95,6 +102,9 @@ LLM_READ_TIMEOUT_SECONDS = max(10.0, min(210.0, float(os.environ.get("AI_LLM_TIM
 
 def check_key(x_internal_key: str | None = Header(None)):
     import hmac
+    if os.environ.get("RENDER") and (len(INTERNAL_KEY) < 24 or INTERNAL_KEY.startswith(("CHANGE_ME", "REPLACE"))):
+        # Reachable from the internet: never run with the published example key.
+        raise HTTPException(503, "Chưa đặt AI_INTERNAL_KEY (ít nhất 24 ký tự) cho ai-service trên Render")
     if not x_internal_key or not hmac.compare_digest(x_internal_key, INTERNAL_KEY):
         raise HTTPException(401, "Internal key invalid")
 
@@ -156,6 +166,7 @@ def health():
             "web_search_provider":web_provider,
             "web_search_configured":web_provider!='catalog_only',
             "status":"ok",
+            "storage":storage.kind(),
             "llm_configured":is_local or bool(key),
             "embeddings_configured":(is_local and bool(OLLAMA_EMBED_MODEL)) or bool(API_KEY and EMBED_MODEL),
             "local_mode":is_local,
@@ -417,16 +428,13 @@ def project_file(project_id: int) -> Path:
 
 def read_index(project_id:int) -> list[dict]:
     path=project_file(project_id)
-    if not path.exists():return []
-    try:return json.loads(path.read_text(encoding="utf-8"))
+    try:
+        text=storage.read_text(path)
+        return json.loads(text) if text else []
     except (ValueError,OSError) as e:raise HTTPException(500,"RAG index corrupted") from e
 
 def save_index(project_id:int, items:list[dict]):
-    path=project_file(project_id)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary=path.with_suffix(".tmp")
-    temporary.write_text(json.dumps(items,ensure_ascii=False),encoding="utf-8")
-    temporary.replace(path)
+    storage.write_text(project_file(project_id),json.dumps(items,ensure_ascii=False))
 
 @app.post("/rag/upload", dependencies=[Depends(check_key)])
 async def upload(project_id:int=Form(...),file:UploadFile=File(...)):
@@ -717,7 +725,7 @@ def notebook_file(project_id: int) -> Path:
 
 def load_notebook(project_id: int) -> dict:
     try:
-        store = nb.read_store(notebook_file(project_id))
+        store = nb.parse_store(storage.read_text(notebook_file(project_id)))
     except (ValueError, OSError) as exc:
         raise HTTPException(500, "Notebook data corrupted") from exc
     for item in store["items"]:
@@ -726,7 +734,7 @@ def load_notebook(project_id: int) -> dict:
     return store
 
 def save_notebook(project_id: int, store: dict) -> None:
-    nb.write_store(notebook_file(project_id), store)
+    storage.write_text(notebook_file(project_id), json.dumps(store, ensure_ascii=False))
 
 def find_item(store: dict, item_id: str) -> dict:
     item = next((i for i in store["items"] if i["id"] == item_id), None)
@@ -735,10 +743,9 @@ def find_item(store: dict, item_id: str) -> dict:
     return item
 
 def forget_guide(project_id: int, document_id: str) -> None:
-    if notebook_file(project_id).exists():
-        store = load_notebook(project_id)
-        if store["guides"].pop(document_id, None) is not None:
-            save_notebook(project_id, store)
+    store = load_notebook(project_id)
+    if store["guides"].pop(document_id, None) is not None:
+        save_notebook(project_id, store)
 
 def llm_ready() -> bool:
     return AI_PROVIDER == "ollama" or bool(active_llm()[2])
