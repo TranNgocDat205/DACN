@@ -39,6 +39,18 @@ public class AiClient {
                 .build();
     }
 
+    /** FastAPI answers {"detail":"..."}: show the reason itself, not the JSON around it. */
+    private static String reason(String body) {
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\"detail\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(body);
+        String text = m.find() ? m.group(1).replace("\\\"", "\"") : body;
+        return text.length() > 350 ? text.substring(0, 350) : text;
+    }
+
+    private static boolean clientFault(RestClientResponseException ex) {
+        return ex.getStatusCode().is4xxClientError() && ex.getStatusCode().value() != 401;
+    }
+
     @SuppressWarnings("unchecked")
     public Map<String, Object> status() {
         try {
@@ -63,10 +75,10 @@ public class AiClient {
                 message = "FastAPI rejected the HTTP request format. Verify AI_SERVICE_URL uses http://, "
                         + "replace AiClient.java with HTTP/1.1 fix, and restart Spring Boot";
             } else {
-                message = "AI service HTTP " + ex.getStatusCode().value() + ": "
-                        + (detail.length() > 350 ? detail.substring(0, 350) : detail);
+                message = "AI service: " + reason(detail);
             }
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, message, ex);
+            throw new ResponseStatusException(clientFault(ex) ? HttpStatus.BAD_REQUEST : HttpStatus.BAD_GATEWAY,
+                    message, ex);
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "Cannot contact FastAPI at http://127.0.0.1:8000: "
@@ -85,6 +97,10 @@ public class AiClient {
             return client.post().uri("/rag/upload")
                     .contentType(MediaType.MULTIPART_FORM_DATA)
                     .body(data).retrieve().body(Map.class);
+        } catch (RestClientResponseException ex) {
+            // Surface FastAPI's own reason (e.g. "Ollama chưa chạy", "Invalid DOCX") to the user.
+            throw new ResponseStatusException(clientFault(ex) ? HttpStatus.BAD_REQUEST : HttpStatus.BAD_GATEWAY,
+                    "AI service: " + reason(ex.getResponseBodyAsString()), ex);
         } catch (RestClientException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
                     "AI document upload failed (HTTP/1.1): " + ex.getClass().getSimpleName(), ex);

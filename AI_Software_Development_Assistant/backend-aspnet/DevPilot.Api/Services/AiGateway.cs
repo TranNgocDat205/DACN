@@ -29,13 +29,30 @@ public sealed class AiGateway(HttpClient http, IConfiguration cfg)
             using (var response = await http.SendAsync(request))
             {
                 var payload = await response.Content.ReadAsStringAsync();
-                if (!response.IsSuccessStatusCode) throw new ApiException(502, $"AI service returned HTTP {(int)response.StatusCode}");
+                if (!response.IsSuccessStatusCode) throw Failure((int)response.StatusCode, payload);
                 using var json = JsonDocument.Parse(payload);
                 return json.RootElement.Clone();
             }
         }
         catch (ApiException) { throw; }
         catch (Exception) { throw new ApiException(502, "Cannot reach configured AI service"); }
+    }
+    /// <summary>FastAPI answers {"detail":"..."}: show that reason instead of only the status code.</summary>
+    private static ApiException Failure(int status, string payload)
+    {
+        var reason = $"AI service returned HTTP {status}";
+        try
+        {
+            using var json = JsonDocument.Parse(payload);
+            if (json.RootElement.ValueKind == JsonValueKind.Object && json.RootElement.TryGetProperty("detail", out var detail)
+                && detail.ValueKind == JsonValueKind.String)
+            {
+                var text = detail.GetString() ?? "";
+                reason = "AI service: " + text[..Math.Min(350, text.Length)];
+            }
+        }
+        catch (JsonException) { /* keep the status code */ }
+        return new ApiException(status is >= 400 and < 500 and not 401 ? 400 : 502, reason);
     }
     public Task<JsonElement> Health() => Send(Request(HttpMethod.Get, "/health"));
     public Task<JsonElement> Post(string path, object body)

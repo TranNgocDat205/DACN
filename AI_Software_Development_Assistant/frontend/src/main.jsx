@@ -19,12 +19,18 @@ import MissionControl from './components/MissionControl.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import './mission-control.css';
 import { MotionSurfaceController, AiActivityOrb } from './components/PremiumMotion.jsx';
+import KnowledgeWorkspace from './components/KnowledgeWorkspace.jsx';
+import {useListControls,ListToolbar,useSelection,Check3,SelectionBar,InlineSelect,MenuButton,useFlip,useFlash,Odometer} from './components/WorkspaceKit.jsx';
+import ActivityCenter,{logActivity,describeMutation} from './components/ActivityCenter.jsx';
+import ShortcutLayer from './components/ShortcutLayer.jsx';
+import {Flag,Keyboard,SunMoon,KanbanSquare,Bot} from 'lucide-react';
 import './premium-experience.css';
 import './nexus-v7.css';
 import { AuroraRuntime, runThemeTransition, runPageTransition, runPortalTransition } from './components/MotionKit.jsx';
 import './breakthrough.css';
 import './aurora-motion.css';
 import './pages-v3.css';
+import './shell-v4.css';
 import PaperPlaneComposer from './components/PaperPlaneComposer.jsx';
 import ProjectBreadcrumb103 from './components/ProjectBreadcrumb103.jsx';
 
@@ -42,6 +48,7 @@ function initialTheme(){
 function App(){
  const [session,setSession]=useState(initialSession);
  const [commandOpen,setCommandOpen]=useState(false);
+ const [focusTarget,setFocusTarget]=useState(null);
  const [showAuth,setShowAuth]=useState(()=>window.location.hash==='#login');
  const [authMode,setAuthMode]=useState('login');
  const [theme,setThemeRaw]=useState(initialTheme);
@@ -90,6 +97,7 @@ function App(){
  useEffect(()=>{reloadProjects()},[reloadProjects]);useEffect(()=>{reload()},[reload]);
  // A project shared by another account must become visible without logging out.
  useEffect(()=>{if(!token)return;const refresh=()=>{if(document.visibilityState==='visible'){reloadProjects();reload()}};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[token,reloadProjects,reload]);
+ useEffect(()=>{setFocusTarget(f=>f&&f.page!==page?null:f)},[page]);
  const refreshAiStatus=useCallback(()=>api('/ai/status').then(setAiStatus).catch(()=>setAiStatus({status:'offline'})),[api]);
  useEffect(()=>{if(token)refreshAiStatus()},[token,refreshAiStatus]);
  /* local mode: "configured" is not "running" — the AI service now probes Ollama in /health */
@@ -103,7 +111,21 @@ function App(){
  const projectRole=isAdmin?'ADMIN':project?.ownerId===session?.user?.id?'OWNER':(projectMembership?.role||'MEMBER');
  const isProjectViewer=projectRole==='VIEWER';
  const counts=useMemo(()=>({requirements:data.requirements.length,stories:data.stories.length,tasks:data.tasks.length,done:data.tasks.filter(t=>t.status==='DONE').length}),[data]);
- async function mutate(path,method,body,successMessage){if(isProjectViewer){notify('Tài khoản chỉ có quyền xem dự án, không thể chỉnh sửa.','error');return null;}return await call(async()=>{const result=await api(`/projects/${projectId}${path}`,{method,body:body instanceof FormData?body:(body?JSON.stringify(body):undefined)});await reload();notify(typeof successMessage==='function'?successMessage(result):(successMessage||'Đã lưu thành công'));return result})}
+ async function mutate(path,method,body,successMessage){if(isProjectViewer){notify('Tài khoản chỉ có quyền xem dự án, không thể chỉnh sửa.','error');return null;}return await call(async()=>{const result=await api(`/projects/${projectId}${path}`,{method,body:body instanceof FormData?body:(body?JSON.stringify(body):undefined)});await reload();log(path,method,body instanceof FormData?null:body);notify(typeof successMessage==='function'?successMessage(result):(successMessage||'Đã lưu thành công'));return result})}
+ const uid=session?.user?.id;
+ const log=(path,method,body)=>{try{const d=describeMutation(path,method,body,data);if(d)logActivity(uid,projectId,d)}catch{/* logging never blocks an action */}};
+ async function bulk(ops,message){
+  if(isProjectViewer){notify('Tài khoản chỉ có quyền xem dự án, không thể chỉnh sửa.','error');return false}
+  const done=[];
+  const ok=await call(async()=>{for(const op of ops){await api(`/projects/${projectId}${op.path}`,{method:op.method,body:op.body?JSON.stringify(op.body):undefined});done.push(op)}return true});
+  if(done.length){await reload();done.forEach(op=>log(op.path,op.method,op.body))}
+  if(ok){notify(message);return true}
+  if(done.length)notify(`Đã xử lý ${done.length}/${ops.length}. Thao tác còn lại gặp lỗi — xem lại rồi thử tiếp.`,'error');
+  return false;
+ }
+ /* open a page and focus a record (from Ctrl K, activity, links between pages) */
+ const openItem=useCallback((target,id,kind)=>{if(target&&target!==pageRef.current)setPage(target);setFocusTarget(id||kind==='new'?{page:target,id,kind,n:Date.now()}:null)},[setPage]);
+ const openNew=target=>openItem(target,null,'new');
  function logout(){localStorage.removeItem('devpilot-session');setSession(null);setProjects([]);setProjectId(null);setAdminUserFilter(null);setData({requirements:[],stories:[],criteria:[],sprints:[],tasks:[],documents:[],members:[]});setPage('dashboard')}
  if(!session)return showAuth
   ? <div className="u021-theme-root u021-auth-shell dp-premium-auth" data-theme={theme}><button className="lp-auth-back" type="button" onClick={()=>{setShowAuth(false);window.history.replaceState(null,'',window.location.pathname)}}>← Quay lại trang giới thiệu</button><div className="u021-auth-toggle"><DayNightSkySwitch theme={theme} onChange={setTheme}/></div><AuthExperience initialMode={authMode} onAuth={s=>{localStorage.setItem('devpilot-session',JSON.stringify(s));runPortalTransition(()=>{setSession(s);setPageRaw(s.user?.role==='ADMIN'?'admin-overview':'dashboard')})}} api={api}/></div>
@@ -113,29 +135,40 @@ function App(){
   <CompactSidebar
    isAdmin={isAdmin} adminTabs={adminTabs} tabs={tabs} page={page}
    onNavigate={setPage} projectName={project?.name} onCreateProject={()=>setShowProjectForm(true)}
-   requirementCount={counts.requirements} collapsed={!sidebar} onToggleCollapse={()=>setSidebar(v=>!v)}
+   requirementCount={counts.requirements} badges={{requirements:counts.requirements,stories:data.stories.length,board:data.tasks.filter(t=>t.status==='IN_PROGRESS').length,documents:data.documents.length}} collapsed={!sidebar} onToggleCollapse={()=>setSidebar(v=>!v)}
    onExpand={()=>setSidebar(true)} mobileOpen={mobileSideOpen}
    onCloseMobile={()=>setMobileSideOpen(false)} onLogout={logout}
   />
-  <main className="main-panel"><header className="topbar"><div className="top-left"><button className="mobile-menu icon-btn" aria-label="Mở menu" aria-expanded={mobileSideOpen} onClick={()=>setMobileSideOpen(v=>!v)}><Menu size={20}/></button><ProjectBreadcrumb103 project={project} projects={projects} page={page} tabs={tabs} adminTabs={adminTabs} isAdmin={isAdmin} onNavigate={setPage} onChangeProject={setProjectId}/></div><div className="top-right"><button type="button" className="mc-command-trigger" onClick={()=>setCommandOpen(true)} aria-label="Tìm và chuyển nhanh, Ctrl K"><Search size={16}/><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button><button type="button" className="studio-top-action" onClick={()=>setPage('documents')} title="Mở kho tài liệu và AI Web Search"><BookOpen size={15}/> Knowledge</button><DayNightSkySwitch theme={theme} onChange={setTheme}/><button type="button" className={'ai-pill'+(ai.bad?' is-off':'')} title={ai.hint+' · Bấm để kiểm tra lại'} onClick={refreshAiStatus}><span className="online-dot"/><span className="connected">{ai.label}</span></button><button type="button" title="Làm mới danh sách dự án" className="studio-top-action" onClick={()=>{reloadProjects();reload();refreshAiStatus();notify("Đã làm mới danh sách dự án")}}><RefreshCw size={15}/> Làm mới</button><div className="avatar dp-hue" style={{'--hue':hueOf(session.user?.name||session.user?.email)}}>{session.user?.name?.[0]?.toUpperCase()||'U'}</div><button type="button" className="username" onClick={()=>setPage('profile')} title="Chỉnh sửa tài khoản">{session.user?.name} · {isAdmin?'Admin':'User'}</button></div></header>
+  <main className="main-panel"><header className="topbar"><div className="top-left"><button className="mobile-menu icon-btn" aria-label="Mở menu" aria-expanded={mobileSideOpen} onClick={()=>setMobileSideOpen(v=>!v)}><Menu size={20}/></button><ProjectBreadcrumb103 project={project} projects={projects} page={page} tabs={tabs} adminTabs={adminTabs} isAdmin={isAdmin} onNavigate={setPage} onChangeProject={setProjectId}/></div><div className="top-right"><button type="button" className="mc-command-trigger" onClick={()=>setCommandOpen(true)} aria-label="Tìm và chuyển nhanh, Ctrl K"><Search size={16}/><span>Tìm kiếm</span><kbd>Ctrl K</kbd></button><button type="button" className="studio-top-action" onClick={()=>setPage('documents')} title="Mở kho tài liệu và AI Web Search"><BookOpen size={15}/> Knowledge</button>{project&&<ActivityCenter data={data} userId={uid} projectId={projectId} onNavigate={openItem}/>}<DayNightSkySwitch theme={theme} onChange={setTheme}/><button type="button" className={'ai-pill'+(ai.bad?' is-off':'')} title={ai.hint+' · Bấm để kiểm tra lại'} onClick={refreshAiStatus}><span className="online-dot"/><span className="connected">{ai.label}</span></button><button type="button" title="Làm mới danh sách dự án" className="studio-top-action" onClick={()=>{reloadProjects();reload();refreshAiStatus();notify("Đã làm mới danh sách dự án")}}><RefreshCw size={15}/> Làm mới</button><div className="avatar dp-hue" style={{'--hue':hueOf(session.user?.name||session.user?.email)}}>{session.user?.name?.[0]?.toUpperCase()||'U'}</div><button type="button" className="username" onClick={()=>setPage('profile')} title="Chỉnh sửa tài khoản">{session.user?.name} · {isAdmin?'Admin':'User'}</button></div></header>
    <div className="main-content" key={page}>
     {project && isProjectViewer && !page.startsWith('admin-') && <ProjectRoleNotice role="VIEWER" projectName={project.name}/>}
     {showProjectForm&&<Modal title="Tạo dự án mới" onClose={()=>setShowProjectForm(false)}><ProjectForm save={async(v)=>{const created=await call(()=>api('/projects',{method:'POST',body:JSON.stringify(v)}));if(created){setShowProjectForm(false);await reloadProjects();setProjectId(created.id);setPage('dashboard');notify('Đã tạo dự án')}}}/></Modal>}
     {page==='profile'?<AccountProfile user={session.user} api={api} notify={notify} onUpdate={user=>setSession(old=>({...old,user}))}/>:page.startsWith('admin-')&&isAdmin?<AdminPremiumWorkspace mode={page.slice(6)} api={api} notify={notify} currentId={session.user.id} userFilter={adminUserFilter} setUserFilter={setAdminUserFilter} onNavigate={setPage} onOpenProject={id=>{setProjectId(id);setPage('dashboard')}} refreshProjects={reloadProjects}/>:!project?<EmptyProject onCreate={()=>setShowProjectForm(true)}/>:
-     <>{page==='dashboard'&&<MissionControl project={project} data={data} counts={counts} navigate={setPage} projects={projects} changeProject={setProjectId} aiStatus={aiStatus} onOpenCommand={()=>setCommandOpen(true)}/>}
-      {page==='requirements'&&<Requirements data={data} busy={busy} mutate={mutate}/>}
+     <>{page==='dashboard'&&<MissionControl project={project} data={data} counts={counts} navigate={setPage} projects={projects} changeProject={setProjectId} aiStatus={aiStatus} onOpenCommand={()=>setCommandOpen(true)} userId={uid} onOpenItem={openItem}/>}
+      {page==='requirements'&&<Requirements data={data} busy={busy} mutate={mutate} bulk={bulk} focus={focusTarget} canEdit={!isProjectViewer}/>}
       {page==='ai-conflicts'&&<ConflictDetector key={projectId} projectId={projectId} data={data} api={api} notify={notify}/>}
       {page==='ai-impact'&&<ChangeImpactSimulator key={projectId} projectId={projectId} data={data} api={api} notify={notify} onApplied={reload}/>}
       {page==='ai-traceability'&&<ReleaseTraceability key={projectId} projectId={projectId} api={api} notify={notify}/>} 
-      {page==='stories'&&<Stories data={data} busy={busy} mutate={mutate}/>}
-      {page==='sprints'&&<Sprints data={data} busy={busy} mutate={mutate}/>}
-      {page==='board'&&<Board data={data} busy={busy} mutate={mutate}/>}
-      {page==='documents'&&<Documents data={data} busy={busy} api={api} mutate={mutate} projectId={projectId} reload={reload} notify={notify} call={call} token={token}/>}
+      {page==='stories'&&<Stories data={data} busy={busy} mutate={mutate} bulk={bulk} focus={focusTarget} openItem={openItem} canEdit={!isProjectViewer}/>}
+      {page==='sprints'&&<Sprints data={data} busy={busy} mutate={mutate} focus={focusTarget} canEdit={!isProjectViewer}/>}
+      {page==='board'&&<Board data={data} busy={busy} mutate={mutate} focus={focusTarget} userId={uid} canEdit={!isProjectViewer}/>}
+      {page==='documents'&&<Documents data={data} busy={busy} api={api} projectId={projectId} reload={reload} notify={notify} call={call} token={token} canEdit={!isProjectViewer} userId={session.user?.id}/>}
       {page==='members'&&<Members data={data} project={project} session={session} mutate={mutate}/>}
      </>}
    </div>
   </main>
-  <CommandPalette open={commandOpen} onClose={()=>setCommandOpen(false)} onNavigate={setPage} tabs={visibleTabs} data={data}/>
+  <CommandPalette open={commandOpen} onClose={()=>setCommandOpen(false)} onNavigate={setPage} onOpenItem={openItem} tabs={visibleTabs} data={data} actions={[
+   ...(project&&!isProjectViewer?[
+    {id:'new-req',label:'Tạo yêu cầu mới',hint:'Yêu cầu · N',Icon:FileText,run:()=>openNew('requirements')},
+    {id:'new-task',label:'Tạo task mới',hint:'Kanban',Icon:KanbanSquare,run:()=>openNew('board')},
+    {id:'new-sprint',label:'Tạo sprint mới',hint:'Sprint',Icon:CalendarDays,run:()=>openNew('sprints')},
+   ]:[]),
+   ...(project?[{id:'ask',label:'Hỏi trợ lý AI về tài liệu',hint:'Tài liệu & RAG',Icon:Bot,run:()=>setPage('documents')}]:[]),
+   {id:'new-project',label:'Tạo dự án mới',hint:'Dự án',Icon:Plus,run:()=>setShowProjectForm(true)},
+   {id:'theme',label:theme==='dark'?'Chuyển sang giao diện sáng':'Chuyển sang giao diện tối',hint:'Giao diện',Icon:SunMoon,run:()=>setTheme(theme==='dark'?'light':'dark')},
+   {id:'keys',label:'Xem phím tắt',hint:'?',Icon:Keyboard,run:()=>window.dispatchEvent(new Event('dp:shortcuts'))},
+  ]}/>
+  <ShortcutLayer enabled={!!session} available={visibleTabs.map(t=>t[0])} onNavigate={setPage} onCommand={()=>setCommandOpen(true)}/>
   {busy&&<div className="saving-indicator"><LoaderCircle className="spin" size={16}/> Đang xử lý...</div>}
   {toast&&<div role="alert" className={'toast '+(toast.type==='error'?'toast-error':'')}><span>{toast.type==='error'?<AlertCircle size={18}/>:<CheckCircle2 size={18}/>}</span>{toast.message}</div>}
  </div>
@@ -229,29 +262,229 @@ function Dashboard({project,data,counts,navigate,projects,changeProject}){
   <div className="studio-dashboard-footer"><span>DEVPILOT / ENGINEERING INTELLIGENCE</span><span>DESIGNED FOR CLARITY. BUILT FOR PROGRESS.</span></div>
  </div>
 }
-function Requirements({data,busy,mutate}){
- const [selected,setSelected]=useState(null);const [editing,setEditing]=useState(false);const [search,setSearch]=useState('');const [analysis,setAnalysis]=useState(null);const [prio,setPrio]=useState('ALL');
+/* ── v4 workspace pages: shared list vocabulary ──────────────────────── */
+const STATUS_TONE={DRAFT:'t-slate',ANALYZING:'t-yellow',APPROVED:'t-mint',IN_DEVELOPMENT:'t-violet',COMPLETED:'t-green',PLANNED:'t-violet',ACTIVE:'t-mint',TODO:'t-slate',IN_PROGRESS:'t-violet',REVIEW:'t-yellow',DONE:'t-green'};
+const PRIO_ORDER={CRITICAL:4,HIGH:3,MEDIUM:2,LOW:1};
+const PRIO_TONE={CRITICAL:'t-coral',HIGH:'t-orange',MEDIUM:'t-violet',LOW:'t-mint'};
+const PRIO_OPTIONS=['CRITICAL','HIGH','MEDIUM','LOW'].map(k=>[k,priorities[k],PRIO_TONE[k]]);
+const statusOptions=keys=>keys.map(k=>[k,displayStatus[k],STATUS_TONE[k]]);
+const REQ_STATUS=['DRAFT','ANALYZING','APPROVED','IN_DEVELOPMENT','COMPLETED'];
+const TASK_STATUS=['TODO','IN_PROGRESS','REVIEW','DONE'];
+const SPRINT_STATUS=['PLANNED','ACTIVE','COMPLETED'];
+const ts=d=>{const t=d?new Date(d).getTime():0;return Number.isFinite(t)?t:0};
+const byNewest=(a,b)=>ts(b.createdAt)-ts(a.createdAt);
+const byOldest=(a,b)=>ts(a.createdAt)-ts(b.createdAt);
+const byPrio=(a,b)=>(PRIO_ORDER[b.priority]||0)-(PRIO_ORDER[a.priority]||0)||byNewest(a,b);
+const byText=key=>(a,b)=>String(a[key]||'').localeCompare(String(b[key]||''),'vi');
+const pad3=n=>String(n).padStart(3,'0');
+const scrollToEl=sel=>window.requestAnimationFrame(()=>document.querySelector(sel)?.scrollIntoView({block:'center',behavior:'smooth'}));
+
+const REQ_FACETS={
+ status:{label:'Trạng thái',get:r=>r.status,options:statusOptions(REQ_STATUS)},
+ priority:{label:'Ưu tiên',get:r=>r.priority,options:PRIO_OPTIONS},
+ type:{label:'Loại',get:r=>r.type,options:[['FUNCTIONAL','Functional'],['NON_FUNCTIONAL','Non-functional']]},
+};
+const REQ_SORTS=[['new','Mới nhất',byNewest],['old','Cũ nhất',byOldest],['prio','Ưu tiên cao trước',byPrio],['title','Tên A → Z',byText('title')]];
+const reqText=r=>`${r.title} ${r.description||''} REQ-${pad3(r.id)}`;
+
+function Requirements({data,busy,mutate,bulk,focus,canEdit=true}){
+ const [selected,setSelected]=useState(null);const [editing,setEditing]=useState(false);const [analysis,setAnalysis]=useState(null);
  const closeDrawer=useCallback(()=>{setSelected(null);setAnalysis(null)},[]);
  const current=data.requirements.find(r=>r.id===selected);
- const rows=data.requirements.filter(r=>(prio==='ALL'||r.priority===prio)&&((r.title||'')+' '+(r.description||'')).toLowerCase().includes(search.toLowerCase()));
+ const ctl=useListControls(data.requirements,{text:reqText,facets:REQ_FACETS,sorts:REQ_SORTS});
+ const rows=ctl.result;
+ const sel=useSelection(data.requirements.map(r=>r.id));
+ const [flash,setFlash]=useFlash();
+ const tableRef=useRef(null);
+ useFlip(tableRef,rows.map(r=>r.id).join(','));
+ useEffect(()=>{if(!focus||focus.page!=='requirements')return;if(focus.kind==='new'){setSelected(null);setEditing(true);return}setEditing(false);setAnalysis(null);setSelected(focus.id);setFlash(focus.id);scrollToEl(`[data-flip="${focus.id}"]`)},[focus]);
  const reqTotal=data.requirements.length;
  const countBy=(key,val)=>data.requirements.filter(r=>r[key]===val).length;
- const statusMix=['APPROVED','IN_DEVELOPMENT','ANALYZING','DRAFT','COMPLETED'].map(k=>[k,countBy('status',k)]).filter(([,n])=>n>0);
- const known=statusMix.reduce((a,[,n])=>a+n,0);if(reqTotal>known)statusMix.push(['OTHER',reqTotal-known]);
- return <><PageTitle eyebrow="REQUIREMENT ENGINEERING" title="Quản lý yêu cầu" subtitle="Thu thập, phân tích và biến yêu cầu thành tác vụ phát triển." meta={reqTotal?[['yêu cầu',reqTotal],['đã duyệt',countBy('status','APPROVED'),'mint'],['khẩn cấp',countBy('priority','CRITICAL'),'coral']]:null} actions={<button className="btn primary" onClick={()=>{setEditing(true);setSelected(null);setAnalysis(null)}}><Plus size={17}/> Thêm Requirement</button>}/>
- <div className="panel req-panel"><div className="toolbar"><div className="searchbox"><Search size={18}/><input placeholder="Tìm yêu cầu..." value={search} onChange={e=>setSearch(e.target.value)}/></div><div className="req-filters" role="group" aria-label="Lọc theo độ ưu tiên">{[['ALL','Tất cả'],...Object.entries(priorities).reverse()].map(([k,label])=>{const n=k==='ALL'?reqTotal:countBy('priority',k);return <button type="button" key={k} className={'req-filter'+(prio===k?' is-on':'')+' p-'+k.toLowerCase()} aria-pressed={prio===k} onClick={()=>setPrio(k)} disabled={k!=='ALL'&&!n}>{label}<b>{n}</b></button>})}</div><span className="muted">{rows.length}/{reqTotal} requirements</span></div>{reqTotal>0&&<div className="req-mix" aria-label="Phân bố trạng thái">{statusMix.map(([k,n])=><span key={k} className={'req-mix-seg s-'+k.toLowerCase()} style={{flexGrow:n}} title={`${displayStatus[k]||'Khác'}: ${n}`}><em>{displayStatus[k]||'Khác'} · {n}</em></span>)}</div>}{rows.length?<div className="table-wrap"><table><thead><tr><th>YÊU CẦU</th><th>ĐỘ ƯU TIÊN</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th></th></tr></thead><tbody>{rows.map(r=><tr key={r.id} onClick={()=>{setSelected(r.id);setAnalysis(null);setEditing(false)}} className="clickable" data-prio={(r.priority||'').toLowerCase()}><td><b>{r.title}</b><small><code className="req-id">REQ-{String(r.id).padStart(3,'0')}</code> · {r.type==='FUNCTIONAL'?'Functional':'Non-functional'}</small></td><td><Priority value={r.priority}/></td><td><Status value={r.status}/></td><td className="muted">{niceDate(r.createdAt)}</td><td><ArrowRight size={16}/></td></tr>)}</tbody></table></div>:<Empty icon={FileText} title={reqTotal?'Không có yêu cầu khớp bộ lọc':'Chưa có Requirement'} subtitle={reqTotal?'Thử bỏ bộ lọc độ ưu tiên hoặc đổi từ khóa tìm kiếm.':'Thêm yêu cầu để sử dụng chức năng phân tích AI.'} action={<button className="btn primary" onClick={()=>setEditing(true)}>Thêm yêu cầu</button>}/>}</div>
- {editing&&<Modal title={selected?'Chỉnh sửa Requirement':'Tạo Requirement'} onClose={()=>setEditing(false)}><RequirementForm initial={current} submit={async(v)=>{const result=await mutate(selected?`/requirements/${selected}`:'/requirements',selected?'PUT':'POST',v);if(result){setEditing(false);setSelected(result.id)}}}/></Modal>}
- {current&&!editing&&<RequirementDetailDrawer
-   requirement={current}
-   busy={busy}
-   analysis={analysis}
-   mutate={mutate}
-   onClose={closeDrawer}
-   onEdit={()=>setEditing(true)}
-   onAnalyze={setAnalysis}
- />}
-
+ const statusMix=REQ_STATUS.map(k=>[k,countBy('status',k)]).filter(([,n])=>n>0);
+ const visibleIds=rows.map(r=>r.id);
+ const allVisible=visibleIds.length>0&&visibleIds.every(id=>sel.has(id));
+ const someVisible=visibleIds.some(id=>sel.has(id));
+ const toggleAll=()=>sel.setAll(allVisible?[...sel.selected].filter(id=>!visibleIds.includes(id)):[...new Set([...sel.selected,...visibleIds])]);
+ async function quick(r,patch,label){const res=await mutate(`/requirements/${r.id}`,'PUT',patch,label);if(res)setFlash(r.id)}
+ async function bulkPut(patch,label){const ids=[...sel.selected];const ok=await bulk(ids.map(id=>({path:`/requirements/${id}`,method:'PUT',body:patch})),`${label} · ${ids.length} yêu cầu`);if(ok)sel.clear()}
+ async function bulkDelete(){const ids=[...sel.selected];if(!window.confirm(`Xóa ${ids.length} yêu cầu? Thao tác không hoàn tác được.`))return;const ok=await bulk(ids.map(id=>({path:`/requirements/${id}`,method:'DELETE'})),`Đã xóa ${ids.length} yêu cầu`);if(ok)sel.clear()}
+ return <><PageTitle eyebrow="REQUIREMENT ENGINEERING" title="Quản lý yêu cầu" subtitle="Thu thập, phân tích và biến yêu cầu thành tác vụ phát triển."
+   meta={reqTotal?[['yêu cầu',reqTotal],['đã duyệt',countBy('status','APPROVED'),'mint'],['khẩn cấp',countBy('priority','CRITICAL'),'coral']]:null}
+   actions={canEdit&&<button className="btn primary" onClick={()=>{setEditing(true);setSelected(null);setAnalysis(null)}}><Plus size={17}/> Thêm Requirement<kbd className="ws-kbd">N</kbd></button>}/>
+  <div className="panel req-panel ws-panel">
+   <ListToolbar controls={ctl} items={data.requirements} placeholder="Tìm yêu cầu, mô tả hoặc REQ-001…"/>
+   {reqTotal>0&&<div className="req-mix" aria-label="Phân bố trạng thái">{statusMix.map(([k,n])=><button type="button" key={k} className={'req-mix-seg s-'+k.toLowerCase()+(ctl.active.status?.has(k)?' is-on':'')} style={{flexGrow:n}} title={`Lọc: ${displayStatus[k]} (${n})`} onClick={()=>ctl.toggle('status',k)}><em>{displayStatus[k]} · {n}</em></button>)}</div>}
+   {rows.length?<div className="table-wrap"><table ref={tableRef} className={'ws-table'+(canEdit?' has-check':'')}><thead><tr>
+     {canEdit&&<th className="ws-col-check"><Check3 checked={allVisible} indeterminate={someVisible} onChange={toggleAll} label="Chọn tất cả yêu cầu đang hiển thị"/></th>}
+     <th>YÊU CẦU</th><th>ĐỘ ƯU TIÊN</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th></th></tr></thead>
+    <tbody>{rows.map(r=><tr key={r.id} data-flip={r.id} onClick={()=>{setSelected(r.id);setAnalysis(null);setEditing(false)}}
+      className={'clickable'+(sel.has(r.id)?' is-selected':'')+(flash===r.id?' ws-flash':'')} data-prio={(r.priority||'').toLowerCase()}>
+     {canEdit&&<td className="ws-col-check" onClick={e=>e.stopPropagation()}><Check3 checked={sel.has(r.id)} onChange={()=>sel.toggle(r.id)} label={`Chọn ${r.title}`}/></td>}
+     <td><b>{r.title}</b><small><code className="req-id">REQ-{pad3(r.id)}</code> · {r.type==='FUNCTIONAL'?'Functional':'Non-functional'}{r.aiAnalysis&&<span className="ws-ai-tag"><Sparkles size={11}/> đã phân tích</span>}</small></td>
+     <td>{canEdit?<InlineSelect value={r.priority} options={PRIO_OPTIONS} disabled={busy} label={`Đổi độ ưu tiên: ${r.title}`} render={v=><Priority value={v}/>} onChange={v=>quick(r,{priority:v},`Ưu tiên → ${priorities[v]}`)}/>:<Priority value={r.priority}/>}</td>
+     <td>{canEdit?<InlineSelect value={r.status} options={statusOptions(REQ_STATUS)} disabled={busy} label={`Đổi trạng thái: ${r.title}`} render={v=><Status value={v}/>} onChange={v=>quick(r,{status:v},`Trạng thái → ${displayStatus[v]}`)}/>:<Status value={r.status}/>}</td>
+     <td className="muted">{niceDate(r.createdAt)}</td><td><ArrowRight size={16}/></td></tr>)}</tbody></table></div>
+    :<Empty icon={FileText} title={reqTotal?'Không có yêu cầu khớp bộ lọc':'Chưa có Requirement'} subtitle={reqTotal?'Bỏ bớt bộ lọc hoặc đổi từ khóa. Tìm kiếm không cần gõ dấu.':'Thêm yêu cầu để dùng phân tích AI và sinh user story.'}
+      action={reqTotal?<button className="btn secondary" onClick={ctl.clear}>Xóa bộ lọc</button>:canEdit&&<button className="btn primary" onClick={()=>setEditing(true)}>Thêm yêu cầu</button>}/>}
+  </div>
+  {canEdit&&<SelectionBar count={sel.size} onClear={sel.clear} label="yêu cầu">
+   <MenuButton label="Trạng thái" icon={<CircleDot size={14}/>} options={statusOptions(REQ_STATUS)} disabled={busy} onPick={v=>bulkPut({status:v},`Trạng thái → ${displayStatus[v]}`)}/>
+   <MenuButton label="Ưu tiên" icon={<Flag size={14}/>} options={PRIO_OPTIONS} disabled={busy} onPick={v=>bulkPut({priority:v},`Ưu tiên → ${priorities[v]}`)}/>
+   <button type="button" className="ws-bulk-btn is-danger" disabled={busy} onClick={bulkDelete}><Trash2 size={14}/>Xóa</button>
+  </SelectionBar>}
+  {editing&&<Modal title={selected?'Chỉnh sửa Requirement':'Tạo Requirement'} onClose={()=>setEditing(false)}><RequirementForm initial={current} submit={async(v)=>{const result=await mutate(selected?`/requirements/${selected}`:'/requirements',selected?'PUT':'POST',v);if(result){setEditing(false);setSelected(result.id)}}}/></Modal>}
+  {current&&!editing&&<RequirementDetailDrawer requirement={current} busy={busy} analysis={analysis} mutate={mutate} onClose={closeDrawer} onEdit={()=>setEditing(true)} onAnalyze={setAnalysis}/>}
  </>}
+
+const STORY_SORTS=[['new','Mới nhất',byNewest],['old','Cũ nhất',byOldest],['prio','Ưu tiên cao trước',byPrio],['title','Tên A → Z',byText('title')]];
+function Stories({data,busy,mutate,bulk,focus,openItem,canEdit=true}){
+ const [expanded,setExpanded]=useState(null);
+ const acCount=useMemo(()=>{const m=new Map();data.criteria.forEach(c=>m.set(c.storyId,(m.get(c.storyId)||0)+1));return m},[data.criteria]);
+ const taskCount=useMemo(()=>{const m=new Map();data.tasks.forEach(t=>t.storyId&&m.set(t.storyId,(m.get(t.storyId)||0)+1));return m},[data.tasks]);
+ const reqById=useMemo(()=>new Map(data.requirements.map(r=>[r.id,r])),[data.requirements]);
+ const facets=useMemo(()=>({
+  priority:{label:'Ưu tiên',get:s=>s.priority,options:PRIO_OPTIONS},
+  requirement:{label:'Yêu cầu nguồn',get:s=>s.requirementId,options:[...new Set(data.stories.map(s=>s.requirementId))].map(id=>[id,`REQ-${pad3(id)} · ${reqById.get(id)?.title||'(đã xóa)'}`])},
+  ac:{label:'Tiêu chí AC',get:s=>acCount.get(s.id)?'has':'none',options:[['has','Đã có AC','t-mint'],['none','Chưa có AC','t-yellow']]},
+ }),[data.stories,reqById,acCount]);
+ const sorts=useMemo(()=>[...STORY_SORTS,['ac','Nhiều AC nhất',(a,b)=>(acCount.get(b.id)||0)-(acCount.get(a.id)||0)]],[acCount]);
+ const text=useCallback(s=>`${s.title} ${s.narrative||''} US-${pad3(s.id)}`,[]);
+ const ctl=useListControls(data.stories,{text,facets,sorts});
+ const list=ctl.result;
+ const sel=useSelection(data.stories.map(s=>s.id));
+ const [flash,setFlash]=useFlash();
+ const stackRef=useRef(null);
+ useFlip(stackRef,list.map(s=>s.id).join(','));
+ useEffect(()=>{if(!focus||focus.page!=='stories'||focus.kind==='new')return;setExpanded(focus.id);setFlash(focus.id);scrollToEl(`[data-flip="${focus.id}"]`)},[focus]);
+ const withAc=data.stories.filter(s=>acCount.get(s.id)).length;
+ async function bulkDelete(){const ids=[...sel.selected];if(!window.confirm(`Xóa ${ids.length} user story cùng tiêu chí AC của chúng?`))return;const ok=await bulk(ids.map(id=>({path:`/stories/${id}`,method:'DELETE'})),`Đã xóa ${ids.length} user story`);if(ok)sel.clear()}
+ async function bulkAc(){const ids=[...sel.selected];const ok=await bulk(ids.map(id=>({path:`/stories/${id}/generate-criteria`,method:'POST'})),`AI đã sinh AC cho ${ids.length} user story`);if(ok)sel.clear()}
+ return <><PageTitle eyebrow="AGILE PLANNING" title="User Stories" subtitle="Câu chuyện người dùng và tiêu chí nghiệm thu (Given / When / Then) do AI đề xuất."
+   meta={data.stories.length?[['stories',data.stories.length],['có tiêu chí AC',withAc,'mint'],['chưa có AC',data.stories.length-withAc,'violet']]:null}/>
+  {data.stories.length>0&&<div className="panel ws-panel ws-panel-flat"><ListToolbar controls={ctl} items={data.stories} placeholder="Tìm user story hoặc US-001…">
+   {canEdit&&<Check3 checked={list.length>0&&list.every(s=>sel.has(s.id))} indeterminate={list.some(s=>sel.has(s.id))} onChange={()=>{const ids=list.map(s=>s.id);const all=ids.every(id=>sel.has(id));sel.setAll(all?[...sel.selected].filter(id=>!ids.includes(id)):[...new Set([...sel.selected,...ids])])}} label="Chọn tất cả story đang hiển thị"/>}
+  </ListToolbar></div>}
+  <div className="stack" ref={stackRef}>{data.stories.length===0?<div className="panel"><Empty icon={GitBranch} title="Chưa có User Story" subtitle="Vào Yêu cầu, mở một Requirement rồi bấm Sinh User Stories." action={openItem&&<button className="btn primary" onClick={()=>openItem('requirements')}>Mở danh sách yêu cầu</button>}/></div>
+   :list.length===0?<div className="panel"><Empty icon={GitBranch} title="Không có story khớp bộ lọc" subtitle="Bỏ bớt bộ lọc hoặc đổi từ khóa." action={<button className="btn secondary" onClick={ctl.clear}>Xóa bộ lọc</button>}/></div>
+   :list.map((s,si)=>{const ac=acCount.get(s.id)||0;const req=reqById.get(s.requirementId);const crit=expanded===s.id?data.criteria.filter(c=>c.storyId===s.id):[];
+    return <div key={s.id} data-flip={s.id} className={'panel story-panel'+(expanded===s.id?' is-open':'')+(sel.has(s.id)?' is-selected':'')+(flash===s.id?' ws-flash':'')} data-prio={(s.priority||'').toLowerCase()} style={{'--i':si}}>
+     <div className="story-head">
+      {canEdit&&<Check3 checked={sel.has(s.id)} onChange={()=>sel.toggle(s.id)} label={`Chọn ${s.title}`}/>}
+      <div className="story-icon"><GitBranch size={20}/></div>
+      <div className="story-body">
+       <span className="overline">US-{pad3(s.id)} · <button type="button" className="ws-link" onClick={()=>openItem?.('requirements',s.requirementId,'requirement')} title={req?.title}>REQ-{pad3(s.requirementId)}{req?` · ${req.title}`:''}</button></span>
+       <h3>{s.title}</h3><p>{s.narrative}</p>
+      </div>
+      <div className="story-controls">
+       <Priority value={s.priority}/>
+       <span className={'ws-pill'+(ac?' is-ok':' is-warn')} title="Tiêu chí nghiệm thu"><CheckCircle2 size={12}/>{ac} AC</span>
+       {taskCount.get(s.id)>0&&<span className="ws-pill" title="Task liên kết"><Columns3 size={12}/>{taskCount.get(s.id)} task</span>}
+       {canEdit&&<button className="btn secondary small" disabled={busy} onClick={async()=>{const r=await mutate(`/stories/${s.id}/generate-criteria`,'POST');if(r)setExpanded(s.id)}}><Sparkles size={15}/> {ac?'Sinh lại AC':'Sinh AC'}</button>}
+       <button className="icon-btn story-toggle" aria-expanded={expanded===s.id} aria-label="Xem tiêu chí nghiệm thu" onClick={()=>setExpanded(expanded===s.id?null:s.id)}><ChevronDown size={18}/></button>
+      </div>
+     </div>
+     {expanded===s.id&&<div className="criteria-list"><h4>Acceptance Criteria ({crit.length})</h4>
+      {crit.map((c,i)=><div className="criterion" key={c.id} style={{'--i':i}}><span>AC {i+1}</span><p><b>Given</b> {c.givenText}</p><p><b>When</b> {c.whenText}</p><p><b>Then</b> {c.thenText}</p></div>)}
+      {crit.length===0&&<p className="muted">Chưa có Acceptance Criteria. Bấm “Sinh AC”.</p>}</div>}
+    </div>})}
+  </div>
+  {canEdit&&<SelectionBar count={sel.size} onClear={sel.clear} label="user story">
+   <button type="button" className="ws-bulk-btn" disabled={busy} onClick={bulkAc}><Sparkles size={14}/>Sinh AC (AI)</button>
+   <button type="button" className="ws-bulk-btn is-danger" disabled={busy} onClick={bulkDelete}><Trash2 size={14}/>Xóa</button>
+  </SelectionBar>}
+ </>}
+
+const SPRINT_FACETS={status:{label:'Trạng thái',get:s=>s.status,options:statusOptions(SPRINT_STATUS)}};
+const byStart=(a,b)=>String(a.startDate||'9999').localeCompare(String(b.startDate||'9999'));
+const byEnd=(a,b)=>String(a.endDate||'9999').localeCompare(String(b.endDate||'9999'));
+const SPRINT_SORTS=[['new','Mới tạo',byNewest],['start','Ngày bắt đầu',byStart],['end','Sắp kết thúc',byEnd],['name','Tên A → Z',byText('name')]];
+const sprintText=s=>`${s.name} ${s.goal||''}`;
+function Sprints({data,mutate,busy,focus,canEdit=true}){
+ const [modal,setModal]=useState(null);
+ const sc=k=>data.sprints.filter(s=>s.status===k).length;
+ const ctl=useListControls(data.sprints,{text:sprintText,facets:SPRINT_FACETS,sorts:SPRINT_SORTS});
+ const list=ctl.result;
+ const [flash,setFlash]=useFlash();
+ const gridRef=useRef(null);
+ useFlip(gridRef,list.map(s=>s.id+':'+s.status).join(','));
+ useEffect(()=>{if(!focus||focus.page!=='sprints')return;if(focus.kind==='new'){setModal({});return}setFlash(focus.id);scrollToEl(`[data-flip="${focus.id}"]`)},[focus]);
+ return <><PageTitle eyebrow="ITERATION MANAGEMENT" title="Quản lý Sprint" subtitle="Lên kế hoạch cho từng chu kỳ phát triển và theo dõi mục tiêu."
+   meta={data.sprints.length?[['đang chạy',sc('ACTIVE'),'mint'],['kế hoạch',sc('PLANNED'),'violet'],['hoàn thành',sc('COMPLETED')]]:null}
+   actions={canEdit&&<button className="btn primary" onClick={()=>setModal({})}><Plus size={16}/> Sprint mới<kbd className="ws-kbd">N</kbd></button>}/>
+  {data.sprints.length>0&&<div className="panel ws-panel ws-panel-flat"><ListToolbar controls={ctl} items={data.sprints} placeholder="Tìm sprint hoặc mục tiêu…"/></div>}
+  <div className="sprint-grid" ref={gridRef}>{list.map(s=>{const related=data.tasks.filter(t=>t.sprintId===s.id);const done=related.filter(t=>t.status==='DONE').length;const pct=related.length?Math.round(done/related.length*100):0;
+   const end=s.endDate?new Date(s.endDate+'T23:59:59'):null;const days=end&&!isNaN(end)?Math.ceil((end-Date.now())/864e5):null;
+   const due=s.status==='COMPLETED'?'Đã đóng':days==null?null:days>1?`Còn ${days} ngày`:days===1?'Còn 1 ngày':days===0?'Kết thúc hôm nay':`Quá hạn ${-days} ngày`;
+   const byStatus=TASK_STATUS.map(k=>[k,related.filter(t=>t.status===k).length]);
+   return <div key={s.id} data-flip={s.id} className={'panel sprint-card'+(s.status==='ACTIVE'?' is-active':'')+(days!=null&&days<0&&s.status!=='COMPLETED'?' is-late':'')+(flash===s.id?' ws-flash':'')}>
+    <div className="sprint-top"><div className="sprint-glyph"><CalendarDays size={20}/></div>
+     {canEdit?<InlineSelect value={s.status} options={statusOptions(SPRINT_STATUS)} disabled={busy} label={`Đổi trạng thái sprint ${s.name}`} render={v=><Status value={v}/>} onChange={async v=>{const r=await mutate(`/sprints/${s.id}`,'PUT',{status:v},`Sprint → ${displayStatus[v]}`);if(r)setFlash(s.id)}}/>:<Status value={s.status}/>}</div>
+    <h3>{s.name}</h3><p>{s.goal||'Chưa có mục tiêu sprint.'}</p>
+    <div className="sprint-dates"><Clock size={15}/>{s.startDate||'Chưa có ngày bắt đầu'} — {s.endDate||'...'}{due&&<em className="sprint-due">{due}</em>}</div>
+    <div className="sprint-progress"><div><span>Tiến độ</span><b>{pct}%</b></div><div className="progress-track sprint-track"><div className="sprint-bar" style={{'--p':pct/100}}/></div>
+     <div className="ws-split" aria-label="Task theo trạng thái">{byStatus.map(([k,n])=>n>0&&<span key={k} className={STATUS_TONE[k]} style={{flexGrow:n}} title={`${displayStatus[k]}: ${n}`}/>)}</div>
+     <small>{done}/{related.length} tasks hoàn tất</small></div>
+    {canEdit&&<div className="sprint-footer"><button className="btn secondary small" onClick={()=>setModal(s)}><Edit3 size={15}/> Chỉnh sửa</button><button className="btn danger-subtle small" aria-label={`Xóa sprint ${s.name}`} onClick={async()=>{if(window.confirm('Xóa Sprint? Hãy chuyển task sang sprint khác trước.'))await mutate(`/sprints/${s.id}`,'DELETE')}}><Trash2 size={15}/></button></div>}
+   </div>})}
+   {!data.sprints.length&&<div className="panel"><Empty icon={CalendarDays} title="Chưa có Sprint" subtitle="Tạo sprint để nhóm lên kế hoạch làm việc." action={canEdit&&<button className="btn primary" onClick={()=>setModal({})}>Tạo sprint đầu tiên</button>}/></div>}
+   {data.sprints.length>0&&!list.length&&<div className="panel"><Empty icon={CalendarDays} title="Không có sprint khớp bộ lọc" subtitle="Bỏ bớt bộ lọc hoặc đổi từ khóa." action={<button className="btn secondary" onClick={ctl.clear}>Xóa bộ lọc</button>}/></div>}
+  </div>
+  {modal&&<Modal title={modal.id?'Chỉnh sửa Sprint':'Tạo Sprint'} onClose={()=>setModal(null)}><SprintForm initial={modal} save={async(v)=>{const r=await mutate(modal.id?`/sprints/${modal.id}`:'/sprints',modal.id?'PUT':'POST',v);if(r)setModal(null)}}/></Modal>}
+ </>}
+
+const TASK_SORTS=[['prio','Ưu tiên cao trước',byPrio],['new','Mới nhất',byNewest],['due','Hạn gần nhất',(a,b)=>String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999'))],['title','Tên A → Z',byText('title')]];
+const taskText=t=>`${t.title} ${t.description||''} TASK-${pad3(t.id)}`;
+function QuickAdd({status,onAdd,disabled}){
+ const [open,setOpen]=useState(false);const [title,setTitle]=useState('');const ref=useRef(null);
+ useEffect(()=>{if(open)ref.current?.focus()},[open]);
+ if(!open)return <button className="add-card" disabled={disabled} onClick={()=>setOpen(true)}><Plus size={16}/> Thêm công việc</button>;
+ return <form className="ws-quick" onSubmit={async e=>{e.preventDefault();const t=title.trim();if(!t)return;const ok=await onAdd(t,status);if(ok){setTitle('');ref.current?.focus()}}}>
+  <input ref={ref} value={title} maxLength={230} onChange={e=>setTitle(e.target.value)} placeholder="Tên công việc… Enter để thêm" aria-label="Tên công việc mới" onKeyDown={e=>{if(e.key==='Escape'){setOpen(false);setTitle('')}}}/>
+  <div><button type="submit" className="btn primary small" disabled={disabled||!title.trim()}>Thêm</button><button type="button" className="btn secondary small" onClick={()=>{setOpen(false);setTitle('')}}>Hủy</button></div>
+ </form>;
+}
+function Board({data,mutate,busy,focus,userId,canEdit=true}){
+ const [modal,setModal]=useState(null);const [dragging,setDragging]=useState(null);const [overCol,setOverCol]=useState(null);
+ const columns=[['TODO','Cần làm'],['IN_PROGRESS','Đang thực hiện'],['REVIEW','Đang kiểm tra'],['DONE','Hoàn thành']];
+ const facets=useMemo(()=>({
+  sprint:{label:'Sprint',get:t=>t.sprintId||'backlog',options:[['backlog','Backlog'],...data.sprints.map(s=>[s.id,s.name,s.status==='ACTIVE'?'t-mint':''])]},
+  priority:{label:'Ưu tiên',get:t=>t.priority,options:PRIO_OPTIONS},
+  assignee:{label:'Người làm',get:t=>t.assigneeId||'none',options:[['none','Chưa phân công'],...data.members.map(m=>[m.userId,m.userId===userId?`${m.name} (bạn)`:m.name])]},
+ }),[data.sprints,data.members,userId]);
+ const ctl=useListControls(data.tasks,{text:taskText,facets,sorts:TASK_SORTS});
+ const filtered=ctl.result;
+ const boardRef=useRef(null);
+ useFlip(boardRef,filtered.map(t=>t.id+':'+t.status).join(','));
+ const [flash,setFlash]=useFlash();
+ useEffect(()=>{if(!focus||focus.page!=='board')return;if(focus.kind==='new'){setModal({});return}const t=data.tasks.find(x=>x.id===focus.id);if(t){setFlash(t.id);setModal(t)}},[focus]);// eslint-disable-line react-hooks/exhaustive-deps
+ const today=new Date().toISOString().slice(0,10);
+ const mine=userId?data.tasks.filter(t=>t.assigneeId===userId&&t.status!=='DONE').length:0;
+ async function move(id,status){const t=data.tasks.find(x=>x.id===id);if(!t||t.status===status)return;const r=await mutate(`/tasks/${id}`,'PUT',{status},`Task → ${displayStatus[status]}`);if(r)setFlash(id)}
+ return <><PageTitle eyebrow="TASK MANAGEMENT" title="Kanban Board" subtitle="Kéo thả công việc qua các trạng thái, thêm nhanh ngay trong cột."
+   meta={filtered.length?[['tasks',filtered.length],['đang làm',filtered.filter(t=>t.status==='IN_PROGRESS').length,'violet'],['hoàn tất',Math.round(100*filtered.filter(t=>t.status==='DONE').length/filtered.length)+'%','mint'],...(mine?[['việc của bạn',mine,'coral']]:[])]:null}
+   actions={canEdit&&<button className="btn primary" onClick={()=>setModal({})}><Plus size={16}/> Tạo Task<kbd className="ws-kbd">N</kbd></button>}/>
+  <div className="panel ws-panel ws-panel-flat"><ListToolbar controls={ctl} items={data.tasks} placeholder="Tìm task hoặc TASK-001…">
+   {userId&&<button type="button" className={'ws-toggle'+(ctl.active.assignee?.has(userId)&&ctl.active.assignee.size===1?' is-on':'')} onClick={()=>ctl.toggle('assignee',userId)}>Việc của tôi</button>}
+  </ListToolbar></div>
+  <div className="kanban" ref={boardRef}>{columns.map(([status,title])=>{const items=filtered.filter(t=>t.status===status);return <div key={status}
+    className={'kanban-col col-'+status.toLowerCase()+(dragging&&overCol===status?' is-over':'')}
+    onDragOver={e=>{if(!canEdit)return;e.preventDefault();if(overCol!==status)setOverCol(status)}}
+    onDrop={async e=>{e.preventDefault();setOverCol(null);const id=dragging;setDragging(null);if(id)await move(id,status)}}>
+   <div className="kanban-head"><div><span className={'status-dot '+status.toLowerCase()}/><b>{title}</b></div><span><Odometer value={items.length}/></span></div>
+   <div className="kanban-items">{items.map(task=>{const member=data.members.find(m=>m.userId===task.assigneeId);const late=task.dueDate&&task.status!=='DONE'&&task.dueDate<today;
+    return <article draggable={canEdit} key={task.id} data-flip={task.id} onDragStart={e=>{setDragging(task.id);e.dataTransfer.effectAllowed='move'}} onDragEnd={()=>{setDragging(null);setOverCol(null)}}
+     onClick={()=>setModal(task)} className={'task-card'+(dragging===task.id?' is-dragging':'')+(flash===task.id?' ws-flash':'')+(task.assigneeId&&task.assigneeId===userId?' is-mine':'')} data-prio={(task.priority||'').toLowerCase()}>
+     <div className="task-overline">TASK-{pad3(task.id)} {canEdit?<InlineSelect value={task.priority} options={PRIO_OPTIONS} disabled={busy} label={`Đổi ưu tiên ${task.title}`} render={v=><Priority value={v}/>} onChange={async v=>{const r=await mutate(`/tasks/${task.id}`,'PUT',{priority:v},`Ưu tiên → ${priorities[v]}`);if(r)setFlash(task.id)}}/>:<Priority value={task.priority}/>}</div>
+     <h4>{task.title}</h4><p>{task.description||'Chưa có mô tả.'}</p>
+     <div className="task-bottom"><span><Layers size={13}/> {data.sprints.find(s=>s.id===task.sprintId)?.name||'Backlog'}</span>
+      {task.dueDate&&<span className={'ws-due'+(late?' is-late':'')} title={late?'Đã quá hạn':'Hạn hoàn thành'}><Clock size={12}/>{task.dueDate.slice(8,10)}/{task.dueDate.slice(5,7)}</span>}
+      <span className="tiny-avatar dp-hue" style={{'--hue':hueOf(member?.name||'')}} title={member?.name||'Chưa phân công'}>{member?.name?.[0]?.toUpperCase()||'—'}</span></div>
+    </article>})}
+    {canEdit&&<QuickAdd status={status} disabled={busy} onAdd={async(t,st)=>!!(await mutate('/tasks','POST',{title:t,status:st,priority:'MEDIUM'},`Đã thêm task vào “${title}”`))}/>}
+   </div></div>})}</div>
+  {modal&&<Modal title={modal.id?'Cập nhật Task':'Tạo Task'} onClose={()=>setModal(null)}><TaskForm data={data} initial={modal} submit={async(v)=>{const r=await mutate(modal.id?`/tasks/${modal.id}`:'/tasks',modal.id?'PUT':'POST',v);if(r)setModal(null)}} onDelete={modal.id&&canEdit?async()=>{if(window.confirm('Xóa task này?')){await mutate(`/tasks/${modal.id}`,'DELETE');setModal(null)}}:null}/></Modal>}
+ </>}
+
 /**
  * Render the requirement detail at the app-shell level instead of inside
  * .main-content (which uses a transform page-entry animation). A fixed
@@ -317,65 +550,15 @@ function RequirementDetailDrawer({requirement, busy, analysis, mutate, onClose, 
 function safeJSON(s){try{return JSON.parse(s)}catch{return {summary:s}}}
 function RequirementForm({initial,submit}){const [v,set]=useState({title:initial?.title||'',description:initial?.description||'',priority:initial?.priority||'MEDIUM',type:initial?.type||'FUNCTIONAL',status:initial?.status||'DRAFT'});return <form className="form" onSubmit={e=>{e.preventDefault();submit(v)}}><Field label="Tên Requirement"><input required maxLength={200} value={v.title} onChange={e=>set({...v,title:e.target.value})} placeholder="VD: Đăng nhập bằng email"/></Field><Field label="Mô tả yêu cầu"><textarea required rows={5} value={v.description} onChange={e=>set({...v,description:e.target.value})} placeholder="Mô tả chi tiết về chức năng, điều kiện..."/></Field><div className="form-cols"><Field label="Độ ưu tiên"><select value={v.priority} onChange={e=>set({...v,priority:e.target.value})}>{Object.entries(priorities).map(([key,val])=><option key={key} value={key}>{val}</option>)}</select></Field><Field label="Loại yêu cầu"><select value={v.type} onChange={e=>set({...v,type:e.target.value})}><option value="FUNCTIONAL">Functional</option><option value="NON_FUNCTIONAL">Non-functional</option></select></Field></div><Field label="Trạng thái"><select value={v.status} onChange={e=>set({...v,status:e.target.value})}>{['DRAFT','ANALYZING','APPROVED','IN_DEVELOPMENT','COMPLETED'].map(s=><option key={s} value={s}>{displayStatus[s]}</option>)}</select></Field><button type="submit" className="btn primary">Lưu Requirement <Check size={17}/></button></form>}
 function AnalysisView({data}){if(!data)return null;const groups=[['functionalRequirements','Yêu cầu chức năng'],['nonFunctionalRequirements','Yêu cầu phi chức năng'],['ambiguities','Điểm chưa rõ'],['missingInformation','Thông tin còn thiếu'],['risks','Rủi ro'],['suggestions','Đề xuất']];return <div className="analysis-result"><div className="analysis-mode"><Sparkles size={15}/> {data.mode==='demo_rule_based'?'Minh họa (chưa cấu hình AI API)':'Kết quả phân tích AI'}</div><p>{data.summary}</p>{groups.map(([field,label])=>Array.isArray(data[field])&&data[field].length>0&&<section key={field}><strong>{label}</strong><ul>{data[field].map((x,i)=><li key={i}>{typeof x==='string'?x:JSON.stringify(x)}</li>)}</ul></section>)}</div>}
-function Stories({data,busy,mutate}){const [expanded,setExpanded]=useState(null);const points=data.stories.reduce((a,s)=>a+(Number(s.storyPoints)||0),0);return <><PageTitle eyebrow="AGILE PLANNING" title="User Stories" subtitle="Các câu chuyện người dùng và tiêu chí nghiệm thu được đề xuất bởi AI." meta={data.stories.length?[['stories',data.stories.length],['story points',points,'violet'],['tiêu chí AC',data.criteria.length,'mint']]:null}/><div className="stack">{data.stories.length===0?<div className="panel"><Empty icon={GitBranch} title="Chưa có User Story" subtitle="Vào Yêu cầu, chọn một Requirement, sau đó bấm Sinh User Stories."/></div>:data.stories.map((s,si)=><div className={'panel story-panel'+(expanded===s.id?' is-open':'')} key={s.id} data-prio={(s.priority||'').toLowerCase()} style={{'--i':si}}><div className="story-head"><div className="story-icon"><GitBranch size={21}/></div><div className="story-body"><span className="overline">US-{String(s.id).padStart(3,'0')} · REQ-{s.requirementId}</span><h3>{s.title}</h3><p>{s.narrative}</p></div><div className="story-controls">{s.status&&<Status value={s.status}/>}<span className="story-points" title="Story points"><b>{s.storyPoints??'–'}</b>SP</span><button className="btn secondary small" disabled={busy} onClick={async()=>{const r=await mutate(`/stories/${s.id}/generate-criteria`,'POST');if(r)setExpanded(s.id)}}><Sparkles size={15}/> Sinh AC</button><button className="icon-btn story-toggle" aria-expanded={expanded===s.id} aria-label="Xem tiêu chí nghiệm thu" onClick={()=>setExpanded(expanded===s.id?null:s.id)}><ChevronDown size={18}/></button></div></div>{expanded===s.id&&<div className="criteria-list"><h4>Acceptance Criteria ({data.criteria.filter(c=>c.storyId===s.id).length})</h4>{data.criteria.filter(c=>c.storyId===s.id).map((c,i)=><div className="criterion" key={c.id}><span>AC {i+1}</span><p><b>Given</b> {c.givenText}</p><p><b>When</b> {c.whenText}</p><p><b>Then</b> {c.thenText}</p></div>)}{data.criteria.filter(c=>c.storyId===s.id).length===0&&<p className="muted">Chưa có Acceptance Criteria. Bấm “Sinh AC”.</p>}</div>}</div>)}</div></>}
-function Sprints({data,mutate,busy}){const [modal,setModal]=useState(null);const sc=k=>data.sprints.filter(s=>s.status===k).length;return <><PageTitle eyebrow="ITERATION MANAGEMENT" title="Quản lý Sprint" subtitle="Lên kế hoạch cho từng chu kỳ phát triển và theo dõi mục tiêu." meta={data.sprints.length?[['đang chạy',sc('ACTIVE'),'mint'],['kế hoạch',sc('PLANNED'),'violet'],['hoàn thành',sc('COMPLETED')]]:null} actions={<button className="btn primary" onClick={()=>setModal({})}><Plus size={16}/> Sprint mới</button>}/><div className="sprint-grid">{data.sprints.map(s=>{const related=data.tasks.filter(t=>t.sprintId===s.id);const done=related.filter(t=>t.status==='DONE').length;const pct=related.length?Math.round(done/related.length*100):0;const end=s.endDate?new Date(s.endDate+'T23:59:59'):null;const days=end&&!isNaN(end)?Math.ceil((end-Date.now())/864e5):null;const due=s.status==='COMPLETED'?'Đã đóng':days==null?null:days>1?`Còn ${days} ngày`:days===1?'Còn 1 ngày':days===0?'Kết thúc hôm nay':`Quá hạn ${-days} ngày`;return <div className={'panel sprint-card'+(s.status==='ACTIVE'?' is-active':'')+(days!=null&&days<0&&s.status!=='COMPLETED'?' is-late':'')} key={s.id}><div className="sprint-top"><div className="sprint-glyph"><CalendarDays size={20}/></div><Status value={s.status}/></div><h3>{s.name}</h3><p>{s.goal||'Chưa có mục tiêu sprint.'}</p><div className="sprint-dates"><Clock size={15}/>{s.startDate||'Chưa có ngày bắt đầu'} — {s.endDate||'...'}{due&&<em className="sprint-due">{due}</em>}</div><div className="sprint-progress"><div><span>Tiến độ</span><b>{pct}%</b></div><div className="progress-track sprint-track"><div className="sprint-bar" style={{'--p':pct/100}}/></div><small>{done}/{related.length} tasks</small></div><div className="sprint-footer"><button className="btn secondary small" onClick={()=>setModal(s)}><Edit3 size={15}/> Chỉnh sửa</button><button className="btn danger-subtle small" onClick={async()=>{if(window.confirm('Xóa Sprint? Hãy chuyển task sang sprint khác trước.'))await mutate(`/sprints/${s.id}`,'DELETE')}}><Trash2 size={15}/></button></div></div>})}{!data.sprints.length&&<div className="panel"><Empty icon={CalendarDays} title="Chưa có Sprint" subtitle="Tạo sprint để nhóm lên kế hoạch làm việc."/></div>}</div>{modal&&<Modal title={modal.id?'Chỉnh sửa Sprint':'Tạo Sprint'} onClose={()=>setModal(null)}><SprintForm initial={modal} save={async(v)=>{const r=await mutate(modal.id?`/sprints/${modal.id}`:'/sprints',modal.id?'PUT':'POST',v);if(r)setModal(null)}}/></Modal>}</>}
 function SprintForm({initial,save}){const [v,set]=useState({name:initial?.name||'',goal:initial?.goal||'',startDate:initial?.startDate||'',endDate:initial?.endDate||'',status:initial?.status||'PLANNED'});return <form className="form" onSubmit={e=>{e.preventDefault();save(v)}}><Field label="Tên Sprint"><input required value={v.name} onChange={e=>set({...v,name:e.target.value})} placeholder="Sprint 01"/></Field><Field label="Mục tiêu"><textarea value={v.goal} onChange={e=>set({...v,goal:e.target.value})} placeholder="Mục tiêu của Sprint..."/></Field><div className="form-cols"><Field label="Bắt đầu"><input type="date" value={v.startDate} onChange={e=>set({...v,startDate:e.target.value})}/></Field><Field label="Kết thúc"><input type="date" value={v.endDate} onChange={e=>set({...v,endDate:e.target.value})}/></Field></div><Field label="Trạng thái"><select value={v.status} onChange={e=>set({...v,status:e.target.value})}>{['PLANNED','ACTIVE','COMPLETED'].map(s=><option key={s} value={s}>{displayStatus[s]}</option>)}</select></Field><button className="btn primary" type="submit">Lưu Sprint</button></form>}
-function Board({data,mutate,busy}){const [modal,setModal]=useState(null);const [sprintFilter,setSprintFilter]=useState('all');const [dragging,setDragging]=useState(null);const [overCol,setOverCol]=useState(null);const columns=[['TODO','Cần làm'],['IN_PROGRESS','Đang thực hiện'],['REVIEW','Đang kiểm tra'],['DONE','Hoàn thành']];const filtered=data.tasks.filter(t=>sprintFilter==='all'||String(t.sprintId||'backlog')===sprintFilter);
- return <><PageTitle eyebrow="TASK MANAGEMENT" title="Kanban Board" subtitle="Quản lý và kéo thả công việc qua các trạng thái." meta={filtered.length?[['tasks',filtered.length],['đang làm',filtered.filter(t=>t.status==='IN_PROGRESS').length,'violet'],['hoàn tất',Math.round(100*filtered.filter(t=>t.status==='DONE').length/filtered.length)+'%','mint']]:null} actions={<><select className="control" value={sprintFilter} onChange={e=>setSprintFilter(e.target.value)}><option value="all">Tất cả Sprint</option><option value="backlog">Backlog</option>{data.sprints.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select><button className="btn primary" onClick={()=>setModal({})}><Plus size={16}/> Tạo Task</button></>}/><div className="kanban">{columns.map(([status,title])=><div key={status} className={'kanban-col col-'+status.toLowerCase()+(dragging&&overCol===status?' is-over':'')} onDragOver={e=>{e.preventDefault();if(overCol!==status)setOverCol(status)}} onDrop={async(e)=>{e.preventDefault();setOverCol(null);if(dragging){await mutate(`/tasks/${dragging}`,'PUT',{status});setDragging(null)}}}><div className="kanban-head"><div><span className={'status-dot '+status.toLowerCase()}/><b>{title}</b></div><span>{filtered.filter(t=>t.status===status).length}</span></div><div className="kanban-items">{filtered.filter(t=>t.status===status).map(task=><article draggable key={task.id} onDragStart={()=>setDragging(task.id)} onDragEnd={()=>{setDragging(null);setOverCol(null)}} onClick={()=>setModal(task)} className={'task-card'+(dragging===task.id?' is-dragging':'')} data-prio={(task.priority||'').toLowerCase()}><div className="task-overline">TASK-{String(task.id).padStart(3,'0')} <Priority value={task.priority}/></div><h4>{task.title}</h4><p>{task.description||'Chưa có mô tả.'}</p><div className="task-bottom"><span><Layers size={13}/> {data.sprints.find(s=>s.id===task.sprintId)?.name||'Backlog'}</span><span className="tiny-avatar">{data.members.find(m=>m.userId===task.assigneeId)?.name?.[0]||'—'}</span></div></article>)}<button className="add-card" onClick={()=>setModal({status})}><Plus size={16}/> Thêm công việc</button></div></div>)}</div>{modal&&<Modal title={modal.id?'Cập nhật Task':'Tạo Task'} onClose={()=>setModal(null)}><TaskForm data={data} initial={modal} submit={async(v)=>{const r=await mutate(modal.id?`/tasks/${modal.id}`:'/tasks',modal.id?'PUT':'POST',v);if(r)setModal(null)}} onDelete={modal.id?async()=>{if(window.confirm('Xóa task này?')){await mutate(`/tasks/${modal.id}`,'DELETE');setModal(null)}}:null}/></Modal>}</>}
 function TaskForm({data,initial,submit,onDelete}){const [v,set]=useState({title:initial?.title||'',description:initial?.description||'',priority:initial?.priority||'MEDIUM',status:initial?.status||'TODO',sprintId:initial?.sprintId||'',storyId:initial?.storyId||'',assigneeId:initial?.assigneeId||'',dueDate:initial?.dueDate||''});return <form className="form" onSubmit={e=>{e.preventDefault();submit(v)}}><Field label="Tiêu đề Task"><input required maxLength={230} value={v.title} onChange={e=>set({...v,title:e.target.value})} placeholder="VD: Tạo API đăng nhập"/></Field><Field label="Mô tả"><textarea value={v.description} onChange={e=>set({...v,description:e.target.value})}/></Field><div className="form-cols"><Field label="Trạng thái"><select value={v.status} onChange={e=>set({...v,status:e.target.value})}>{['TODO','IN_PROGRESS','REVIEW','DONE'].map(s=><option key={s} value={s}>{displayStatus[s]}</option>)}</select></Field><Field label="Ưu tiên"><select value={v.priority} onChange={e=>set({...v,priority:e.target.value})}>{Object.entries(priorities).map(([k,val])=><option key={k} value={k}>{val}</option>)}</select></Field></div><div className="form-cols"><Field label="Sprint"><select value={v.sprintId} onChange={e=>set({...v,sprintId:e.target.value})}><option value="">Backlog</option>{data.sprints.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></Field><Field label="User Story"><select value={v.storyId} onChange={e=>set({...v,storyId:e.target.value})}><option value="">Không liên kết</option>{data.stories.map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select></Field></div><div className="form-cols"><Field label="Người thực hiện"><select value={v.assigneeId} onChange={e=>set({...v,assigneeId:e.target.value})}><option value="">Chưa phân công</option>{data.members.map(m=><option key={m.userId} value={m.userId}>{m.name}</option>)}</select></Field><Field label="Hạn hoàn thành"><input type="date" value={v.dueDate} onChange={e=>set({...v,dueDate:e.target.value})}/></Field></div><div className="form-buttons"><button type="submit" className="btn primary">Lưu Task</button>{onDelete&&<button type="button" className="btn danger-subtle" onClick={onDelete}><Trash2 size={17}/> Xóa</button>}</div></form>}
-function Documents({data,busy,api,mutate,projectId,reload,notify,call,token}){
- const [question,setQuestion]=useState('');
- const [messages,setMessages]=useState([]);
- const [includeOfficial,setIncludeOfficial]=useState(false);
- useEffect(()=>{setMessages([]);setIncludeOfficial(false)},[projectId]);
- async function submit(e){
-  e.preventDefault();if(!question.trim()||busy)return;
-  const q=question.trim();
-  setMessages(a=>[...a,{kind:'user',text:q}]);setQuestion('');
-  // Preserve the real project-scoped API and authentication. The animation
-  // resolves only after the server confirms delivery; errors never show a tick.
-  const result=await call(()=>api(`/projects/${projectId}/chat`,{method:'POST',body:JSON.stringify({question:q,includeOfficialSources:includeOfficial})}));
-  if(result)setMessages(a=>[...a,{kind:'ai',text:result.answer,sources:result.sources,mode:result.mode,warnings:result.warnings}]);
-  return !!result;
- }
- return <><PageTitle eyebrow="KNOWLEDGE BASE" title="Trợ lý AI & RAG" subtitle="Tra cứu tài liệu dự án và nguồn chính thống, trả lời có đường dẫn kiểm chứng."/>
-  <div className="rag-layout">
-   <Panel title="Tài liệu dự án" subtitle="PDF, DOCX, TXT, MD · Tối đa 10 MB" className="docs-panel" action={<BookOpen size={20}/> }>
-    <DocumentDropUploader key={projectId} projectId={projectId} endpoint={`${API}/projects/${projectId}/documents`} token={token} onUploaded={async()=>{notify('Đã lập chỉ mục tài liệu');await reload()}} onError={message=>notify(message,'error')}/>
-    <div className="document-list"><h4>Đã lập chỉ mục ({data.documents.length})</h4>
-     {data.documents.length?data.documents.map(doc=><div className="document-item" key={doc.id}>
-      <div className="file-icon">{doc.sourceType==='OFFICIAL'?<Shield size={18}/>:<FileText size={18}/>}</div>
-      <div><strong title={doc.filename}>{doc.filename}</strong>
-       <span>{doc.chunkCount} đoạn · {doc.sourceType==='OFFICIAL'&&doc.fetchedAt?'Đọc: '+niceDate(doc.fetchedAt):niceDate(doc.createdAt)}</span>
-       {doc.sourceType==='OFFICIAL'&&doc.sourceUrl&&<a className="official-doc-origin" href={doc.sourceUrl} target="_blank" rel="noopener noreferrer"><ExternalLink size={11}/>{doc.publisher||'Nguồn chính thống'}</a>}
-      </div>
-      <button type="button" title="Xóa tài liệu" aria-label={`Xóa ${doc.filename}`} disabled={busy} className="icon-btn" onClick={async()=>{
-       if(!window.confirm(`Xóa tài liệu "${doc.filename}" khỏi dự án và chỉ mục RAG?`))return;
-       await mutate(`/documents/${doc.id}`,'DELETE',null,result=>result?.indexAlreadyMissing
-        ?'Đã xóa khỏi danh sách. Tài liệu này đã không còn trong chỉ mục AI.'
-        :'Đã xóa tài liệu khỏi danh sách và chỉ mục RAG.');
-      }}><Trash2 size={16}/></button>
-     </div>):<p className="muted">Chưa có tài liệu.</p>}</div>
-    <OfficialRagSources projectId={projectId} api={api} documents={data.documents} onImported={reload} notify={notify}/>
-    <div className="info-box"><Shield size={17}/><span>Chỉ tài liệu đã nhập vào dự án mới được lưu. Chế độ tra cứu trực tuyến chỉ đọc các trang trong tên miền được phê duyệt; tìm kiếm web mở rộng cần Tavily API key.</span></div>
-   </Panel>
-   <div className="panel chat-panel"><div className="chat-header"><div className="chat-avatar"><AiActivityOrb busy={busy}/></div><div><h3>Project Knowledge AI</h3><p>Tài liệu dự án + nguồn chính thống</p></div><span className="assistant-state"><i/> {busy ? "Đang phân tích" : "Sẵn sàng"}</span></div>
-    <div className="chat-messages" aria-live="polite">{messages.length===0?<div className="chat-intro"><div className="chat-hero-icon"><AiActivityOrb busy={busy}/></div><h3>Hỏi đáp có dẫn chứng</h3><p>Chọn tài liệu từ các nhà phát hành chính thức ở bên trái, hoặc bật tra cứu trực tuyến khi đặt câu hỏi.</p>
-     <div className="suggested-questions">{['NIST khuyến nghị gì về phát triển phần mềm an toàn?','OWASP hướng dẫn xác thực ra sao?','AI Software Testing best practices là gì?'].map(q=><button key={q} onClick={()=>setQuestion(q)}>{q}<ArrowRight size={14}/></button>)}</div></div>
-     :messages.map((m,i)=><div key={i} className={'chat-message '+m.kind}><div className="bubble">{m.text}</div>
-      {m.sources?.length>0&&<div className="source-list"><strong><BookOpen size={14}/> Nguồn tham khảo</strong>{m.sources.map((source,index)=><div key={index} className="source-item">[{index+1}] {source.document}{source.page?` · trang ${source.page}`:''} · đoạn {source.chunk}
-       {source.publisher&&<span> · {source.publisher}</span>}{source.fetchedAt&&<span> · truy xuất {niceDate(source.fetchedAt)}</span>}
-       {source.url&&<a className="official-source-link" href={source.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={12}/> Xem URL gốc</a>}
-      </div>)}</div>}
-      {m.warnings?.length>0&&<div className="official-chat-warnings">{m.warnings.join(' · ')}</div>}
-      {m.mode==='retrieval_only'&&<div className="muted hint">Chưa cấu hình API AI; đây là các đoạn trích từ tài liệu thực sự truy xuất được.</div>}
-     </div>)}{busy&&<div className="dp-chat-typing" role="status"><AiActivityOrb busy/><span>DevPilot đang xử lý câu hỏi</span><span className="dp-typing-dots"><i/><i/><i/></span></div>}</div>
-    <PaperPlaneComposer
-     key={projectId} value={question} onChange={setQuestion} onSubmit={submit} disabled={busy}
-     includeOfficial={includeOfficial} onIncludeOfficialChange={setIncludeOfficial}
-    />
-   </div>
-  </div>
+function Documents({data,busy,api,projectId,reload,notify,call,token,canEdit,userId}){
+ const official=data.documents.filter(d=>d.sourceType==='OFFICIAL').length;
+ const chunks=data.documents.reduce((a,d)=>a+(Number(d.chunkCount)||0),0);
+ return <><PageTitle eyebrow="KNOWLEDGE BASE" title="Tài liệu & RAG" subtitle="Hỏi đáp có trích dẫn trên tài liệu dự án, rồi tạo báo cáo, bài trình bày, bản đồ tư duy và bài kiểm tra từ chính tài liệu đó."
+   meta={data.documents.length?[['tài liệu',data.documents.length],['đoạn đã lập chỉ mục',chunks,'violet'],['nguồn chính thống',official,'mint']]:null}/>
+  <KnowledgeWorkspace documents={data.documents} busy={busy} api={api} call={call} reload={reload} notify={notify}
+   projectId={projectId} token={token} endpoint={`${API}/projects/${projectId}/documents`} canEdit={canEdit} userId={userId}/>
  </>;
 }
 function Members({data,project,session,mutate}) {

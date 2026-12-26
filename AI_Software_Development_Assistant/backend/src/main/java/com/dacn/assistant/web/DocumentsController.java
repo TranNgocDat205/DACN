@@ -23,7 +23,15 @@ public class DocumentsController {
     if(file.isEmpty()||file.getSize()>10*1024*1024)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"File must be nonempty, <= 10MB");
     if(name.length()>255||!name.toLowerCase(Locale.ROOT).matches(".*\\.(pdf|docx|txt|md)$"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Only PDF, DOCX, TXT and MD accepted");
     Map<String,Object> result=ai.upload(projectId,file);
-    Document doc=new Document();doc.projectId=projectId;doc.filename=name;doc.externalId=String.valueOf(result.get("document_id"));doc.chunkCount=((Number)result.getOrDefault("chunks",0)).intValue();doc.uploadedBy=auth.currentUser();
+    String externalId=String.valueOf(result.get("document_id"));
+    // FastAPI reports identical content that is already indexed: reuse the existing row
+    // instead of listing the same document twice (deleting one copy would orphan the other).
+    if(Boolean.TRUE.equals(result.get("already_indexed"))){
+      Optional<Document> same=documents.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
+        .filter(d->externalId.equals(d.externalId)).findFirst();
+      if(same.isPresent())return same.get();
+    }
+    Document doc=new Document();doc.projectId=projectId;doc.filename=name;doc.externalId=externalId;doc.chunkCount=((Number)result.getOrDefault("chunks",0)).intValue();doc.uploadedBy=auth.currentUser();
     return documents.save(doc);
   }
   @DeleteMapping("/documents/{id}") public Map<String,Object> delete(@PathVariable Long projectId,@PathVariable Long id){
@@ -106,10 +114,34 @@ public class DocumentsController {
     doc.uploadedBy=auth.currentUser();
     return documents.save(doc);
   }
-  record Question(String question,Boolean includeOfficialSources) {}
+  record Turn(String role,String text) {}
+  record Question(String question,Boolean includeOfficialSources,List<Long> documentIds,
+                  List<Turn> history,String style,String length) {}
   @PostMapping("/chat") public Map<String,Object> chat(@PathVariable Long projectId,@RequestBody Question input){
     access.require(projectId);
     if(input.question()==null||input.question().isBlank()||input.question().length()>3000)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Question required (max 3000)");
-    return ai.post("/rag/chat",Map.of("project_id",projectId,"question",input.question().trim(),"include_official_sources",Boolean.TRUE.equals(input.includeOfficialSources())));
+    Map<String,Object> body=new HashMap<>();
+    body.put("project_id",projectId);
+    body.put("question",input.question().trim());
+    body.put("include_official_sources",Boolean.TRUE.equals(input.includeOfficialSources()));
+    if(input.style()!=null&&Set.of("default","tutor","analyst").contains(input.style()))body.put("style",input.style());
+    if(input.length()!=null&&Set.of("short","default","long").contains(input.length()))body.put("length",input.length());
+    if(input.history()!=null){
+      // Only the latest turns, trimmed: they help the model understand a follow-up question.
+      List<Map<String,String>> turns=input.history().stream()
+        .filter(t->t!=null&&t.text()!=null&&("user".equals(t.role())||"ai".equals(t.role())))
+        .map(t->Map.of("role",t.role(),"text",t.text().length()>2000?t.text().substring(0,2000):t.text())).toList();
+      body.put("history",turns.subList(Math.max(0,turns.size()-6),turns.size()));
+    }
+    if(input.documentIds()!=null&&!input.documentIds().isEmpty()){
+      if(input.documentIds().size()>200)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Too many documents selected");
+      // Only documents of THIS project can be used as scope; ids are translated to index ids here.
+      Set<Long> wanted=new HashSet<>(input.documentIds());
+      List<String> scope=documents.findByProjectIdOrderByCreatedAtDesc(projectId).stream()
+        .filter(d->wanted.contains(d.id)).map(d->d.externalId).distinct().toList();
+      if(scope.isEmpty())throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Tài liệu đã chọn không còn trong dự án");
+      body.put("document_ids",scope);
+    }
+    return ai.post("/rag/chat",body);
   }
 }

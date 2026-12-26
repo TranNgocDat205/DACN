@@ -12,7 +12,9 @@ public sealed class DocumentsController(DevPilotDb db, ProjectAccess access, AiG
     public sealed record SearchInput(string? Query, int? Limit);
     public sealed record ImportInput(string? SourceId);
     public sealed record ImportUrlInput(string? Url);
-    public sealed record QuestionInput(string? Question, bool? IncludeOfficialSources);
+    public sealed record Turn(string? Role, string? Text);
+    public sealed record QuestionInput(string? Question, bool? IncludeOfficialSources, List<long>? DocumentIds,
+        List<Turn>? History, string? Style, string? Length);
     private static string Field(JsonElement j, string key, string fallback = "")
         => j.ValueKind == JsonValueKind.Object && j.TryGetProperty(key, out var x) && x.ValueKind != JsonValueKind.Null ? x.ToString() : fallback;
     private static int Number(JsonElement j, string key)
@@ -37,6 +39,12 @@ public sealed class DocumentsController(DevPilotDb db, ProjectAccess access, AiG
         var response = await ai.Upload(projectId, file);
         var externalId = Field(response, "document_id");
         if (externalId.Length == 0) throw new ApiException(502, "AI document ID missing");
+        // Identical content already indexed in this project: reuse the existing row, no duplicate.
+        if (response.ValueKind == JsonValueKind.Object && response.TryGetProperty("already_indexed", out var dup) && dup.ValueKind == JsonValueKind.True)
+        {
+            var same = await db.Documents.FirstOrDefaultAsync(d => d.ProjectId == projectId && d.ExternalId == externalId);
+            if (same is not null) return Ok(same);
+        }
         var doc = new ProjectDocument { ProjectId = projectId, Filename = name, ExternalId = externalId,
             ChunkCount = Number(response, "chunks"), UploadedBy = access.UserId };
         db.Documents.Add(doc); await db.SaveChangesAsync(); return Ok(doc);
@@ -110,6 +118,24 @@ public sealed class DocumentsController(DevPilotDb db, ProjectAccess access, AiG
     {
         await access.Read(projectId); var question = input.Question?.Trim() ?? "";
         if (question.Length is < 1 or > 3000) throw ApiException.Bad("Question required (max 3000)");
-        return Ok(await ai.Post("/rag/chat", new { project_id = projectId, question, include_official_sources = input.IncludeOfficialSources == true }));
+        List<string>? scope = null;
+        if (input.DocumentIds is { Count: > 0 })
+        {
+            if (input.DocumentIds.Count > 200) throw ApiException.Bad("Too many documents selected");
+            // Only documents of THIS project may be used as scope.
+            scope = await db.Documents.AsNoTracking()
+                .Where(d => d.ProjectId == projectId && input.DocumentIds.Contains(d.Id))
+                .Select(d => d.ExternalId).Distinct().ToListAsync();
+            if (scope.Count == 0) throw ApiException.Bad("Tài liệu đã chọn không còn trong dự án");
+        }
+        // Only the latest turns, trimmed: they help the model understand a follow-up question.
+        var history = (input.History ?? []).Where(t => t.Role is "user" or "ai" && t.Text is not null).TakeLast(6)
+            .Select(t => new { role = t.Role, text = t.Text!.Length > 2000 ? t.Text[..2000] : t.Text }).ToList();
+        return Ok(await ai.Post("/rag/chat", new
+        {
+            project_id = projectId, question, include_official_sources = input.IncludeOfficialSources == true, document_ids = scope,
+            history, style = input.Style is "tutor" or "analyst" ? input.Style : "default",
+            length = input.Length is "short" or "long" ? input.Length : "default"
+        }));
     }
 }
